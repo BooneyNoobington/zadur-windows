@@ -61,6 +61,7 @@ public static class Program
         {
             results["platform"] = $"Windows {Environment.OSVersion.Version}";
             results["git"] = Tools.GitExecutable ?? "(nicht gefunden)";
+            results["bundledGit"] = Tools.IsUsingBundledGit;
             results["askpass"] = Tools.AskpassExecutable ?? "(nicht gefunden)";
             results["editorBundle"] = File.Exists(Path.Combine(AppContext.BaseDirectory, "editor", "index.html"));
 

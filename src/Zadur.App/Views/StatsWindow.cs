@@ -12,19 +12,23 @@ using Zadur.Core.Model;
 
 namespace Zadur.App.Views;
 
-public sealed class StatsWindow : Window
+public sealed class StatsPanel : UserControl
 {
     private readonly BookSession _session;
     private readonly StackPanel _contentPanel;
     private string _range = "30d"; // 30d | 12w | all
     private bool _tableMode;
 
-    public StatsWindow(BookSession session)
+    public StatsPanel(BookSession session)
     {
         _session = session;
-        WindowHelper.ConfigureWindow(this, $"Schreibstatistik – {session.Book.Manifest.Title}", 920, 720);
-
-        _contentPanel = new StackPanel { Padding = new Thickness(24, 18, 24, 28), Spacing = 18 };
+        _contentPanel = new StackPanel
+        {
+            Padding = new Thickness(24, 18, 24, 28),
+            Spacing = 18,
+            MaxWidth = 980,
+            HorizontalAlignment = HorizontalAlignment.Stretch
+        };
         Content = new ScrollViewer { Content = _contentPanel };
         _ = LoadAsync();
     }
@@ -40,15 +44,6 @@ public sealed class StatsWindow : Window
         var dailyGoal = AppViewModel.Shared.Settings.DailyWordGoal;
         var bookGoal = _session.Book.Manifest.Goal;
 
-        // Header
-        _contentPanel.Children.Add(new TextBlock
-        {
-            Text = $"Schreibstatistik – {_session.Book.Manifest.Title}",
-            FontSize = 20,
-            FontWeight = FontWeights.SemiBold
-        });
-
-        // 4 KPI Tiles
         var kpiGrid = new Grid { ColumnSpacing = 12 };
         for (var i = 0; i < 4; i++)
             kpiGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -87,7 +82,6 @@ public sealed class StatsWindow : Window
         }
         _contentPanel.Children.Add(kpiGrid);
 
-        // Goal editors
         var goalRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 16 };
         var dailyBox = new NumberBox
         {
@@ -125,7 +119,6 @@ public sealed class StatsWindow : Window
         goalRow.Children.Add(bookBox);
         _contentPanel.Children.Add(goalRow);
 
-        // Range & view switcher
         var ctrlRow = new Grid();
         ctrlRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         ctrlRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -146,7 +139,6 @@ public sealed class StatsWindow : Window
         ctrlRow.Children.Add(tableToggle);
         _contentPanel.Children.Add(ctrlRow);
 
-        // Daily writing chart or table
         var bars = BuildBars(stats, today);
         if (_tableMode)
         {
@@ -169,11 +161,9 @@ public sealed class StatsWindow : Window
             _contentPanel.Children.Add(CardWrap("Schreibverlauf", CreateBarChart(bars, dailyGoal)));
         }
 
-        // Book growth curve
         if (stats.Progress.Count >= 2)
             _contentPanel.Children.Add(CardWrap("Wachstum des Buchs", CreateGrowthChart(stats.Progress)));
 
-        // Chapter completion breakdown
         var chPanel = new StackPanel { Spacing = 8 };
         foreach (var ch in _session.Book.Manifest.Chapters)
         {
@@ -240,7 +230,7 @@ public sealed class StatsWindow : Window
 
             var maxVal = Math.Max(100, Math.Max(bars.Max(b => Math.Max(0, b.Words)), dailyGoal));
             var barW = Math.Max(4.0, (w - 20.0) / bars.Count - 3.0);
-            var fillBrush = new SolidColorBrush(Color.FromArgb(255, 154, 91, 42));
+            var fillBrush = (Brush)Application.Current.Resources["AccentFillColorDefaultBrush"];
 
             if (dailyGoal > 0)
             {
@@ -262,8 +252,8 @@ public sealed class StatsWindow : Window
                 {
                     Width = barW,
                     Height = bh,
-                    RadiusX = 2,
-                    RadiusY = 2,
+                    RadiusX = 3,
+                    RadiusY = 3,
                     Fill = fillBrush
                 };
                 var x = 10 + i * (barW + 3.0);
@@ -290,7 +280,7 @@ public sealed class StatsWindow : Window
             var maxW = Math.Max(minW + 10, points.Max(p => p.Words));
             var poly = new Polyline
             {
-                Stroke = new SolidColorBrush(Color.FromArgb(255, 167, 14, 14)),
+                Stroke = (Brush)Application.Current.Resources["AccentFillColorDefaultBrush"],
                 StrokeThickness = 2.2
             };
             for (var i = 0; i < points.Count; i++)
@@ -321,4 +311,13 @@ public sealed class StatsWindow : Window
             }
         }
     };
+}
+
+public sealed class StatsWindow : Window
+{
+    public StatsWindow(BookSession session)
+    {
+        WindowHelper.ConfigureWindow(this, $"Schreibstatistik – {session.Book.Manifest.Title}", 920, 720);
+        Content = new StatsPanel(session);
+    }
 }

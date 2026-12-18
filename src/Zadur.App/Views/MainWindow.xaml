@@ -10,209 +10,423 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <!-- Custom Mica Windows 11 Title Bar -->
-        <Grid x:Name="AppTitleBar" Height="38" Padding="12,0,140,0">
-            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                <Image Source="ms-appx:///Assets/ZadurLogo.png" Width="18" Height="18" />
-                <TextBlock
-                    x:Name="TitleBarText"
-                    Text="Zadur"
-                    FontSize="12.5"
-                    FontWeight="SemiBold"
-                    VerticalAlignment="Center" />
-                <Border
-                    x:Name="TitleExperimentBadge"
-                    Visibility="Collapsed"
-                    Padding="7,1"
-                    CornerRadius="4"
-                    Background="#267C3AED"
-                    VerticalAlignment="Center">
+        <!-- Row 0: Windows 11 Integrated 44px Title Bar on MicaAlt -->
+        <Grid x:Name="AppTitleBar" Height="44" Padding="10,0,142,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Left: Emblem + Datei Backstage Flyout + Quick Access (when book open) -->
+            <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                <Image Source="ms-appx:///Assets/ZadurLogo.png" Width="18" Height="18" Margin="4,0,4,0" />
+
+                <!-- Datei dropdown replacing classic MenuBar -->
+                <Button
+                    x:Name="FileMenuButton"
+                    Padding="10,5"
+                    CornerRadius="6"
+                    Background="Transparent"
+                    BorderThickness="0">
+                    <StackPanel Orientation="Horizontal" Spacing="5">
+                        <TextBlock Text="Datei" FontSize="12.5" FontWeight="SemiBold" />
+                        <FontIcon Glyph="&#xE70D;" FontSize="9.5" Opacity="0.65" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <Button.Flyout>
+                        <MenuFlyout x:Name="FileMenuFlyout">
+                            <MenuFlyoutItem Text="Neues Buch …" KeyboardAcceleratorTextOverride="Strg+N" Click="OnNewBook">
+                                <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE710;" /></MenuFlyoutItem.Icon>
+                            </MenuFlyoutItem>
+                            <MenuFlyoutItem Text="Buch öffnen …" KeyboardAcceleratorTextOverride="Strg+O" Click="OnOpenBook">
+                                <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE8E5;" /></MenuFlyoutItem.Icon>
+                            </MenuFlyoutItem>
+                            <MenuFlyoutItem Text="Ordner importieren …" Click="OnImportFolder">
+                                <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE8B5;" /></MenuFlyoutItem.Icon>
+                            </MenuFlyoutItem>
+                            <MenuFlyoutItem Text="Vom Server holen …" Click="OnCloneBook">
+                                <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE753;" /></MenuFlyoutItem.Icon>
+                            </MenuFlyoutItem>
+                            <MenuFlyoutItem Text="Backup wiederherstellen …" Click="OnRestoreBackup">
+                                <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE777;" /></MenuFlyoutItem.Icon>
+                            </MenuFlyoutItem>
+                            <MenuFlyoutSeparator />
+                            <MenuFlyoutItem x:Name="MenuSaveVersion" Text="Version sichern" KeyboardAcceleratorTextOverride="Strg+S" IsEnabled="False" Click="OnSaveVersion">
+                                <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE74E;" /></MenuFlyoutItem.Icon>
+                            </MenuFlyoutItem>
+                            <MenuFlyoutItem x:Name="MenuSaveAs" Text="Kopie sichern unter …" IsEnabled="False" Click="OnSaveAs">
+                                <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE792;" /></MenuFlyoutItem.Icon>
+                            </MenuFlyoutItem>
+                            <MenuFlyoutItem x:Name="MenuExport" Text="Exportieren …" KeyboardAcceleratorTextOverride="Strg+E" IsEnabled="False" Click="OnExport">
+                                <MenuFlyoutItem.Icon><FontIcon Glyph="&#xEDE1;" /></MenuFlyoutItem.Icon>
+                            </MenuFlyoutItem>
+                            <MenuFlyoutSeparator />
+                            <MenuFlyoutSubItem x:Name="MenuBookTools" Text="Buch &amp; Sicherheit" IsEnabled="False">
+                                <MenuFlyoutSubItem.Icon><FontIcon Glyph="&#xE82D;" /></MenuFlyoutSubItem.Icon>
+                                <MenuFlyoutItem Text="Feedback erfassen …" Click="OnNewFeedback">
+                                    <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE8BD;" /></MenuFlyoutItem.Icon>
+                                </MenuFlyoutItem>
+                                <MenuFlyoutItem Text="Word-Kommentare (.docx) importieren …" Click="OnImportWord">
+                                    <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE8A5;" /></MenuFlyoutItem.Icon>
+                                </MenuFlyoutItem>
+                                <MenuFlyoutSeparator />
+                                <MenuFlyoutItem Text="Neues Experiment starten …" KeyboardAcceleratorTextOverride="Strg+Umschalt+E" Click="OnStartExperiment">
+                                    <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE8AB;" /></MenuFlyoutItem.Icon>
+                                </MenuFlyoutItem>
+                                <MenuFlyoutItem Text="Meilenstein setzen …" KeyboardAcceleratorTextOverride="Strg+Umschalt+M" Click="OnSetMilestone">
+                                    <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE7C1;" /></MenuFlyoutItem.Icon>
+                                </MenuFlyoutItem>
+                                <MenuFlyoutSeparator />
+                                <MenuFlyoutItem Text="Backups verwalten …" Click="OnOpenBackups">
+                                    <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE7B8;" /></MenuFlyoutItem.Icon>
+                                </MenuFlyoutItem>
+                                <MenuFlyoutItem Text="Server-Abgleich einrichten …" Click="OnOpenServer">
+                                    <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE753;" /></MenuFlyoutItem.Icon>
+                                </MenuFlyoutItem>
+                                <MenuFlyoutItem Text="Urheber-Nachweis exportieren …" Click="OnExportProof">
+                                    <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE8D7;" /></MenuFlyoutItem.Icon>
+                                </MenuFlyoutItem>
+                            </MenuFlyoutSubItem>
+                            <MenuFlyoutItem x:Name="MenuOpenExplorer" Text="Buch-Ordner im Explorer öffnen" IsEnabled="False" Click="OnOpenInExplorer">
+                                <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE8B7;" /></MenuFlyoutItem.Icon>
+                            </MenuFlyoutItem>
+                            <MenuFlyoutItem x:Name="MenuCloseBook" Text="Buch schließen" IsEnabled="False" Click="OnCloseBook">
+                                <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE8BB;" /></MenuFlyoutItem.Icon>
+                            </MenuFlyoutItem>
+                            <MenuFlyoutSeparator />
+                            <MenuFlyoutItem Text="Einstellungen" KeyboardAcceleratorTextOverride="Strg+," Click="OnOpenSettings">
+                                <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE713;" /></MenuFlyoutItem.Icon>
+                            </MenuFlyoutItem>
+                            <MenuFlyoutItem Text="Beenden" KeyboardAcceleratorTextOverride="Alt+F4" Click="OnExit">
+                                <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE7E8;" /></MenuFlyoutItem.Icon>
+                            </MenuFlyoutItem>
+                        </MenuFlyout>
+                    </Button.Flyout>
+                </Button>
+
+                <!-- Quick Access cluster visible only when a book is open -->
+                <StackPanel x:Name="TitleBookCluster" Visibility="Collapsed" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                    <Border Width="1" Height="16" Margin="2,0" Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
+
+                    <Button
+                        x:Name="TitleSaveButton"
+                        Padding="9,5"
+                        CornerRadius="6"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        ToolTipService.ToolTip="Version im Verlauf sichern (Strg+S)"
+                        Click="OnSaveVersion">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <FontIcon Glyph="&#xE74E;" FontSize="13" />
+                            <TextBlock Text="Sichern" FontSize="12" />
+                            <Ellipse x:Name="TitleDirtyDot" Width="6" Height="6" Fill="{StaticResource ZadurWarmAmberBrush}" Visibility="Collapsed" />
+                        </StackPanel>
+                    </Button>
+
+                    <Button
+                        x:Name="TitleBranchButton"
+                        Padding="9,5"
+                        CornerRadius="6"
+                        Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                        BorderThickness="1"
+                        ToolTipService.ToolTip="Fassung &amp; Experimente wechseln">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <Ellipse x:Name="TitleBranchDot" Width="7" Height="7" Fill="{StaticResource ZadurAccentBrush}" />
+                            <TextBlock x:Name="TitleBranchLabel" Text="Hauptfassung" FontSize="12" FontWeight="SemiBold" MaxWidth="150" TextTrimming="CharacterEllipsis" />
+                            <FontIcon Glyph="&#xE70D;" FontSize="9.5" Opacity="0.65" />
+                        </StackPanel>
+                        <Button.Flyout>
+                            <MenuFlyout x:Name="TitleBranchFlyout" Opening="OnTitleBranchFlyoutOpening" />
+                        </Button.Flyout>
+                    </Button>
+
+                    <Button
+                        x:Name="TitleSyncButton"
+                        Visibility="Collapsed"
+                        Padding="9,5"
+                        CornerRadius="6"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        ToolTipService.ToolTip="Mit Server abgleichen"
+                        Click="OnTitleSyncClick">
+                        <StackPanel Orientation="Horizontal" Spacing="5">
+                            <FontIcon Glyph="&#xE895;" FontSize="12.5" />
+                            <TextBlock x:Name="TitleSyncLabel" Text="Abgleichen" FontSize="12" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </StackPanel>
+
+            <!-- Center: Window Drag Region (SetTitleBar target!) -->
+            <Grid x:Name="TitleBarDragArea" Grid.Column="1" Background="Transparent">
+                <StackPanel
+                    Orientation="Horizontal"
+                    Spacing="8"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    IsHitTestVisible="False">
                     <TextBlock
-                        x:Name="TitleExperimentText"
-                        FontSize="11"
+                        x:Name="TitleBarText"
+                        Text="Zadur"
+                        FontSize="12.5"
                         FontWeight="SemiBold"
-                        Foreground="{StaticResource ZadurExperimentBrush}" />
-                </Border>
+                        Opacity="0.88"
+                        TextTrimming="CharacterEllipsis"
+                        VerticalAlignment="Center" />
+                    <Border
+                        x:Name="TitleExperimentBadge"
+                        Visibility="Collapsed"
+                        Padding="7,1"
+                        CornerRadius="4"
+                        Background="#267C3AED"
+                        VerticalAlignment="Center">
+                        <TextBlock
+                            x:Name="TitleExperimentText"
+                            FontSize="11"
+                            FontWeight="SemiBold"
+                            Foreground="{StaticResource ZadurExperimentBrush}" />
+                    </Border>
+                </StackPanel>
+            </Grid>
+
+            <!-- Right: Help (?) + Settings (Gear) like Windows 11 Notepad -->
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+                <Button
+                    Padding="8,6"
+                    CornerRadius="6"
+                    Background="Transparent"
+                    BorderThickness="0"
+                    ToolTipService.ToolTip="Hilfe &amp; Infos (F1)">
+                    <FontIcon Glyph="&#xE897;" FontSize="14" />
+                    <Button.Flyout>
+                        <MenuFlyout>
+                            <MenuFlyoutItem Text="Zadur-Hilfe" KeyboardAcceleratorTextOverride="F1" Click="OnOpenHelp">
+                                <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE897;" /></MenuFlyoutItem.Icon>
+                            </MenuFlyoutItem>
+                            <MenuFlyoutItem Text="Kurze Einführung" Click="OnOpenTour">
+                                <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE82F;" /></MenuFlyoutItem.Icon>
+                            </MenuFlyoutItem>
+                            <MenuFlyoutItem Text="Beispielbuch ansehen" Click="OnSampleBook">
+                                <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE82D;" /></MenuFlyoutItem.Icon>
+                            </MenuFlyoutItem>
+                            <MenuFlyoutSeparator />
+                            <MenuFlyoutItem Text="Problembericht erstellen …" Click="OnProblemReport">
+                                <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE946;" /></MenuFlyoutItem.Icon>
+                            </MenuFlyoutItem>
+                            <MenuFlyoutItem Text="Über Zadur" Click="OnAbout">
+                                <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE946;" /></MenuFlyoutItem.Icon>
+                            </MenuFlyoutItem>
+                        </MenuFlyout>
+                    </Button.Flyout>
+                </Button>
+
+                <Button
+                    Padding="8,6"
+                    CornerRadius="6"
+                    Background="Transparent"
+                    BorderThickness="0"
+                    ToolTipService.ToolTip="Einstellungen (Strg+,)"
+                    Click="OnOpenSettings">
+                    <FontIcon Glyph="&#xE713;" FontSize="14" />
+                </Button>
             </StackPanel>
         </Grid>
 
-        <!-- Native Windows MenuBar -->
-        <MenuBar x:Name="MainMenuBar" Grid.Row="1">
-            <MenuBarItem Title="Datei">
-                <MenuFlyoutItem Text="Neues Buch …" Click="OnNewBook">
-                    <MenuFlyoutItem.KeyboardAccelerators>
-                        <KeyboardAccelerator Modifiers="Control" Key="N" />
-                    </MenuFlyoutItem.KeyboardAccelerators>
-                </MenuFlyoutItem>
-                <MenuFlyoutItem Text="Buch öffnen …" Click="OnOpenBook">
-                    <MenuFlyoutItem.KeyboardAccelerators>
-                        <KeyboardAccelerator Modifiers="Control" Key="O" />
-                    </MenuFlyoutItem.KeyboardAccelerators>
-                </MenuFlyoutItem>
-                <MenuFlyoutItem Text="Ordner importieren …" Click="OnImportFolder" />
-                <MenuFlyoutItem Text="Vom Server holen …" Click="OnCloneBook" />
-                <MenuFlyoutItem Text="Backup wiederherstellen …" Click="OnRestoreBackup" />
-                <MenuFlyoutSeparator />
-                <MenuFlyoutItem x:Name="MenuSaveVersion" Text="Version sichern" IsEnabled="False" Click="OnSaveVersion">
-                    <MenuFlyoutItem.KeyboardAccelerators>
-                        <KeyboardAccelerator Modifiers="Control" Key="S" />
-                    </MenuFlyoutItem.KeyboardAccelerators>
-                </MenuFlyoutItem>
-                <MenuFlyoutItem x:Name="MenuSaveAs" Text="Kopie sichern unter …" IsEnabled="False" Click="OnSaveAs" />
-                <MenuFlyoutItem x:Name="MenuExport" Text="Exportieren …" IsEnabled="False" Click="OnExport">
-                    <MenuFlyoutItem.KeyboardAccelerators>
-                        <KeyboardAccelerator Modifiers="Control" Key="E" />
-                    </MenuFlyoutItem.KeyboardAccelerators>
-                </MenuFlyoutItem>
-                <MenuFlyoutItem x:Name="MenuOpenExplorer" Text="Buch-Ordner im Explorer öffnen" IsEnabled="False" Click="OnOpenInExplorer" />
-                <MenuFlyoutItem x:Name="MenuCloseBook" Text="Buch schließen" IsEnabled="False" Click="OnCloseBook" />
-                <MenuFlyoutSeparator />
-                <MenuFlyoutItem x:Name="MenuSettings" Text="Einstellungen …" Click="OnOpenSettings" />
-                <MenuFlyoutItem Text="Beenden" Click="OnExit">
-                    <MenuFlyoutItem.KeyboardAccelerators>
-                        <KeyboardAccelerator Modifiers="Menu" Key="F4" />
-                    </MenuFlyoutItem.KeyboardAccelerators>
-                </MenuFlyoutItem>
-            </MenuBarItem>
+        <!-- Row 1: Single-Row Simplified Fluent Command Ribbon (visible when book is open & not in Focus Mode) -->
+        <Border
+            x:Name="SimplifiedRibbon"
+            Grid.Row="1"
+            Visibility="Collapsed"
+            Margin="10,0,10,4"
+            Padding="8,4"
+            CornerRadius="8"
+            Background="{ThemeResource ZadurRibbonSurfaceBrush}"
+            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+            BorderThickness="1">
+            <Grid ColumnSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
 
-            <MenuBarItem Title="Bearbeiten">
-                <MenuFlyoutItem x:Name="MenuFind" Text="Suchen …" IsEnabled="False" Click="OnFind">
-                    <MenuFlyoutItem.KeyboardAccelerators>
-                        <KeyboardAccelerator Modifiers="Control" Key="F" />
-                    </MenuFlyoutItem.KeyboardAccelerators>
-                </MenuFlyoutItem>
-                <MenuFlyoutItem x:Name="MenuReplace" Text="Suchen und ersetzen …" IsEnabled="False" Click="OnReplace">
-                    <MenuFlyoutItem.KeyboardAccelerators>
-                        <KeyboardAccelerator Modifiers="Control" Key="H" />
-                    </MenuFlyoutItem.KeyboardAccelerators>
-                </MenuFlyoutItem>
-                <MenuFlyoutItem x:Name="MenuFindNext" Text="Weitersuchen" IsEnabled="False" Click="OnFindNext">
-                    <MenuFlyoutItem.KeyboardAccelerators>
-                        <KeyboardAccelerator Key="F3" />
-                    </MenuFlyoutItem.KeyboardAccelerators>
-                </MenuFlyoutItem>
-                <MenuFlyoutItem x:Name="MenuFindPrev" Text="Rückwärts suchen" IsEnabled="False" Click="OnFindPrev">
-                    <MenuFlyoutItem.KeyboardAccelerators>
-                        <KeyboardAccelerator Modifiers="Shift" Key="F3" />
-                    </MenuFlyoutItem.KeyboardAccelerators>
-                </MenuFlyoutItem>
-                <MenuFlyoutSeparator />
-                <MenuFlyoutItem x:Name="MenuSpelling" Text="Rechtschreibung im ganzen Buch prüfen …" IsEnabled="False" Click="OnOpenSpelling">
-                    <MenuFlyoutItem.KeyboardAccelerators>
-                        <KeyboardAccelerator Modifiers="Control,Shift" Key="R" />
-                    </MenuFlyoutItem.KeyboardAccelerators>
-                </MenuFlyoutItem>
-                <MenuFlyoutItem x:Name="MenuAlignQuotes" Text="Anführungszeichen im Buch angleichen …" IsEnabled="False" Click="OnAlignQuotes" />
-            </MenuBarItem>
+                <!-- Left: Navigator toggle + Quick Add -->
+                <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                    <ToggleButton
+                        x:Name="RibbonNavToggle"
+                        IsChecked="True"
+                        Padding="7,5"
+                        CornerRadius="5"
+                        ToolTipService.ToolTip="Navigator ein-/ausblenden"
+                        Click="OnToggleNavigator">
+                        <FontIcon Glyph="&#xE8A0;" FontSize="13.5" />
+                    </ToggleButton>
 
-            <MenuBarItem Title="Format">
-                <MenuFlyoutItem x:Name="MenuItalic" Text="Kursiv" IsEnabled="False" Click="OnFormat" Tag="italic">
-                    <MenuFlyoutItem.KeyboardAccelerators>
-                        <KeyboardAccelerator Modifiers="Control" Key="I" />
-                    </MenuFlyoutItem.KeyboardAccelerators>
-                </MenuFlyoutItem>
-                <MenuFlyoutItem x:Name="MenuBold" Text="Fett" IsEnabled="False" Click="OnFormat" Tag="bold">
-                    <MenuFlyoutItem.KeyboardAccelerators>
-                        <KeyboardAccelerator Modifiers="Control" Key="B" />
-                    </MenuFlyoutItem.KeyboardAccelerators>
-                </MenuFlyoutItem>
-                <MenuFlyoutItem x:Name="MenuQuote" Text="Zitat" IsEnabled="False" Click="OnFormat" Tag="quote">
-                    <MenuFlyoutItem.KeyboardAccelerators>
-                        <KeyboardAccelerator Modifiers="Control,Shift" Key="Q" />
-                    </MenuFlyoutItem.KeyboardAccelerators>
-                </MenuFlyoutItem>
-                <MenuFlyoutSeparator />
-                <MenuFlyoutItem x:Name="MenuComment" Text="Kommentar einfügen" IsEnabled="False" Click="OnFormat" Tag="comment">
-                    <MenuFlyoutItem.KeyboardAccelerators>
-                        <KeyboardAccelerator Modifiers="Control,Menu" Key="M" />
-                    </MenuFlyoutItem.KeyboardAccelerators>
-                </MenuFlyoutItem>
-                <MenuFlyoutItem x:Name="MenuTodo" Text="TODO einfügen" IsEnabled="False" Click="OnFormat" Tag="todo">
-                    <MenuFlyoutItem.KeyboardAccelerators>
-                        <KeyboardAccelerator Modifiers="Control,Menu" Key="T" />
-                    </MenuFlyoutItem.KeyboardAccelerators>
-                </MenuFlyoutItem>
-            </MenuBarItem>
+                    <Button
+                        x:Name="RibbonAddButton"
+                        Padding="8,5"
+                        CornerRadius="5"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        ToolTipService.ToolTip="Szene, Kapitel, Teil oder Buchseite hinzufügen">
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                            <FontIcon Glyph="&#xE710;" FontSize="12" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                            <TextBlock Text="Neu" FontSize="12" />
+                        </StackPanel>
+                        <Button.Flyout>
+                            <MenuFlyout x:Name="RibbonAddFlyout" Opening="OnRibbonAddFlyoutOpening" />
+                        </Button.Flyout>
+                    </Button>
+                </StackPanel>
 
-            <MenuBarItem Title="Buch">
-                <MenuFlyoutItem x:Name="MenuWiki" Text="Wiki" IsEnabled="False" Click="OnOpenWiki">
-                    <MenuFlyoutItem.KeyboardAccelerators>
-                        <KeyboardAccelerator Modifiers="Control,Menu" Key="W" />
-                    </MenuFlyoutItem.KeyboardAccelerators>
-                </MenuFlyoutItem>
-                <MenuFlyoutItem x:Name="MenuTimeline" Text="Zeitleiste" IsEnabled="False" Click="OnOpenTimeline">
-                    <MenuFlyoutItem.KeyboardAccelerators>
-                        <KeyboardAccelerator Modifiers="Control,Menu" Key="L" />
-                    </MenuFlyoutItem.KeyboardAccelerators>
-                </MenuFlyoutItem>
-                <MenuFlyoutItem x:Name="MenuStats" Text="Schreibstatistik" IsEnabled="False" Click="OnOpenStats">
-                    <MenuFlyoutItem.KeyboardAccelerators>
-                        <KeyboardAccelerator Modifiers="Control,Menu" Key="S" />
-                    </MenuFlyoutItem.KeyboardAccelerators>
-                </MenuFlyoutItem>
-                <MenuFlyoutSeparator />
-                <MenuFlyoutItem x:Name="MenuFeedback" Text="Feedback erfassen …" IsEnabled="False" Click="OnNewFeedback" />
-                <MenuFlyoutItem x:Name="MenuWordFeedback" Text="Word-Kommentare (.docx) importieren …" IsEnabled="False" Click="OnImportWord" />
-                <MenuFlyoutSeparator />
-                <MenuFlyoutItem x:Name="MenuBackups" Text="Backups verwalten …" IsEnabled="False" Click="OnOpenBackups" />
-                <MenuFlyoutItem x:Name="MenuServer" Text="Server-Abgleich …" IsEnabled="False" Click="OnOpenServer" />
-                <MenuFlyoutItem x:Name="MenuProof" Text="Urheber-Nachweis exportieren …" IsEnabled="False" Click="OnExportProof" />
-            </MenuBarItem>
+                <!-- Center: Word-style Formatting, Review & Editing Tools -->
+                <StackPanel
+                    x:Name="RibbonEditorTools"
+                    Grid.Column="1"
+                    Orientation="Horizontal"
+                    Spacing="2"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center">
+                    <ToggleButton x:Name="RibbonItalicToggle" Padding="8,4" CornerRadius="5" ToolTipService.ToolTip="Kursiv (Strg+I)" Click="OnFormat" Tag="italic">
+                        <TextBlock Text="K" FontStyle="Italic" FontFamily="Georgia" FontSize="13" FontWeight="SemiBold" />
+                    </ToggleButton>
+                    <ToggleButton x:Name="RibbonBoldToggle" Padding="8,4" CornerRadius="5" ToolTipService.ToolTip="Fett (Strg+B)" Click="OnFormat" Tag="bold">
+                        <TextBlock Text="F" FontWeight="Bold" FontFamily="Georgia" FontSize="13" />
+                    </ToggleButton>
+                    <ToggleButton x:Name="RibbonQuoteToggle" Padding="8,4" CornerRadius="5" ToolTipService.ToolTip="Zitat (Strg+Umschalt+Q)" Click="OnFormat" Tag="quote">
+                        <FontIcon Glyph="&#xE8F2;" FontSize="13" />
+                    </ToggleButton>
 
-            <MenuBarItem Title="Fassung">
-                <MenuFlyoutItem x:Name="MenuHistoryGraph" Text="Grafischer Verlauf" IsEnabled="False" Click="OnOpenHistoryGraph">
-                    <MenuFlyoutItem.KeyboardAccelerators>
-                        <KeyboardAccelerator Modifiers="Control,Menu" Key="Y" />
-                    </MenuFlyoutItem.KeyboardAccelerators>
-                </MenuFlyoutItem>
-                <MenuFlyoutSeparator />
-                <MenuFlyoutItem x:Name="MenuStartExperiment" Text="Neues Experiment starten …" IsEnabled="False" Click="OnStartExperiment">
-                    <MenuFlyoutItem.KeyboardAccelerators>
-                        <KeyboardAccelerator Modifiers="Control,Shift" Key="E" />
-                    </MenuFlyoutItem.KeyboardAccelerators>
-                </MenuFlyoutItem>
-                <MenuFlyoutItem x:Name="MenuSetMilestone" Text="Meilenstein setzen …" IsEnabled="False" Click="OnSetMilestone">
-                    <MenuFlyoutItem.KeyboardAccelerators>
-                        <KeyboardAccelerator Modifiers="Control,Shift" Key="M" />
-                    </MenuFlyoutItem.KeyboardAccelerators>
-                </MenuFlyoutItem>
-                <MenuFlyoutSeparator />
-                <MenuFlyoutItem x:Name="MenuSyncNow" Text="Jetzt mit Server abgleichen" IsEnabled="False" Click="OnSyncNow" />
-            </MenuBarItem>
+                    <Border Width="1" Height="18" Margin="5,0" Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
 
-            <MenuBarItem Title="Ansicht">
-                <MenuFlyoutItem x:Name="MenuToggleNav" Text="Navigator ein-/ausblenden" IsEnabled="False" Click="OnToggleNavigator" />
-                <MenuFlyoutItem x:Name="MenuToggleInspector" Text="Inspektor ein-/ausblenden" IsEnabled="False" Click="OnToggleInspector" />
-                <MenuFlyoutItem x:Name="MenuToggleComments" Text="Kommentare ein-/ausblenden" IsEnabled="False" Click="OnToggleComments">
-                    <MenuFlyoutItem.KeyboardAccelerators>
-                        <KeyboardAccelerator Modifiers="Control,Shift" Key="K" />
-                    </MenuFlyoutItem.KeyboardAccelerators>
-                </MenuFlyoutItem>
-                <MenuFlyoutItem x:Name="MenuFocusMode" Text="Fokusmodus" IsEnabled="False" Click="OnToggleFocus">
-                    <MenuFlyoutItem.KeyboardAccelerators>
-                        <KeyboardAccelerator Modifiers="Control,Shift" Key="F" />
-                    </MenuFlyoutItem.KeyboardAccelerators>
-                </MenuFlyoutItem>
-            </MenuBarItem>
+                    <Button Padding="8,4" CornerRadius="5" Background="Transparent" BorderThickness="0" ToolTipService.ToolTip="Kommentar einfügen (Strg+Alt+M)" Click="OnFormat" Tag="comment">
+                        <FontIcon Glyph="&#xE90A;" FontSize="13" />
+                    </Button>
+                    <Button Padding="8,4" CornerRadius="5" Background="Transparent" BorderThickness="0" ToolTipService.ToolTip="TODO einfügen (Strg+Alt+T)" Click="OnFormat" Tag="todo">
+                        <FontIcon Glyph="&#xE73A;" FontSize="13" />
+                    </Button>
+                    <ToggleButton x:Name="RibbonCommentsToggle" IsChecked="True" Padding="8,4" CornerRadius="5" ToolTipService.ToolTip="Kommentare im Text anzeigen (Strg+Umschalt+K)" Click="OnToggleComments">
+                        <FontIcon Glyph="&#xE8BD;" FontSize="13" />
+                    </ToggleButton>
 
-            <MenuBarItem Title="Hilfe">
-                <MenuFlyoutItem Text="Zadur-Hilfe" Click="OnOpenHelp">
-                    <MenuFlyoutItem.KeyboardAccelerators>
-                        <KeyboardAccelerator Key="F1" />
-                    </MenuFlyoutItem.KeyboardAccelerators>
-                </MenuFlyoutItem>
-                <MenuFlyoutItem Text="Kurze Einführung" Click="OnOpenTour" />
-                <MenuFlyoutItem Text="Beispielbuch ansehen" Click="OnSampleBook" />
-                <MenuFlyoutSeparator />
-                <MenuFlyoutItem Text="Problembericht erstellen …" Click="OnProblemReport" />
-                <MenuFlyoutItem Text="Über Zadur" Click="OnAbout" />
-            </MenuBarItem>
-        </MenuBar>
+                    <Border Width="1" Height="18" Margin="5,0" Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
 
-        <!-- Content host (Welcome bookshelf OR BookWorkspace) -->
+                    <Button Padding="8,4" CornerRadius="5" Background="Transparent" BorderThickness="0" ToolTipService.ToolTip="Suchen (Strg+F)" Click="OnFind">
+                        <FontIcon Glyph="&#xE721;" FontSize="12.5" />
+                    </Button>
+                    <Button Padding="8,4" CornerRadius="5" Background="Transparent" BorderThickness="0" ToolTipService.ToolTip="Suchen und ersetzen (Strg+H)" Click="OnReplace">
+                        <FontIcon Glyph="&#xE8AC;" FontSize="12.5" />
+                    </Button>
+                    <Button Padding="8,4" CornerRadius="5" Background="Transparent" BorderThickness="0" ToolTipService.ToolTip="Anführungszeichen im Buch angleichen" Click="OnAlignQuotes">
+                        <TextBlock Text="„“" FontFamily="Georgia" FontSize="12.5" FontWeight="SemiBold" />
+                    </Button>
+                </StackPanel>
+
+                <!-- Right: In-Window View Switcher + Export + Focus -->
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="3" VerticalAlignment="Center">
+                    <ToggleButton x:Name="ViewTabWrite" IsChecked="True" Padding="9,4" CornerRadius="5" ToolTipService.ToolTip="Manuskript schreiben" Click="OnSwitchToWrite">
+                        <TextBlock Text="Schreiben" FontSize="12" />
+                    </ToggleButton>
+                    <ToggleButton x:Name="ViewTabWiki" Padding="9,4" CornerRadius="5" ToolTipService.ToolTip="Buch-Wiki (Strg+Alt+W)" Click="OnOpenWiki">
+                        <TextBlock Text="Wiki" FontSize="12" />
+                    </ToggleButton>
+                    <ToggleButton x:Name="ViewTabHistory" Padding="9,4" CornerRadius="5" ToolTipService.ToolTip="Grafischer Verlauf (Strg+Alt+Y)" Click="OnOpenHistoryGraph">
+                        <TextBlock Text="Verlauf" FontSize="12" />
+                    </ToggleButton>
+                    <ToggleButton x:Name="ViewTabTimeline" Padding="9,4" CornerRadius="5" ToolTipService.ToolTip="Zeitleiste (Strg+Alt+L)" Click="OnOpenTimeline">
+                        <TextBlock Text="Zeitleiste" FontSize="12" />
+                    </ToggleButton>
+                    <ToggleButton x:Name="ViewTabStats" Padding="9,4" CornerRadius="5" ToolTipService.ToolTip="Schreibstatistik (Strg+Alt+S)" Click="OnOpenStats">
+                        <TextBlock Text="Statistik" FontSize="12" />
+                    </ToggleButton>
+
+                    <Border Width="1" Height="18" Margin="4,0" Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
+
+                    <Button Padding="9,4" CornerRadius="5" Background="Transparent" BorderThickness="0" ToolTipService.ToolTip="Buch exportieren (Strg+E)" Click="OnExport">
+                        <StackPanel Orientation="Horizontal" Spacing="5">
+                            <FontIcon Glyph="&#xEDE1;" FontSize="12.5" />
+                            <TextBlock Text="Export" FontSize="12" />
+                        </StackPanel>
+                    </Button>
+
+                    <ToggleButton x:Name="RibbonFocusToggle" Padding="7,4" CornerRadius="5" ToolTipService.ToolTip="Fokusmodus (Strg+Umschalt+F)" Click="OnToggleFocus">
+                        <FontIcon Glyph="&#xE740;" FontSize="12.5" />
+                    </ToggleButton>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Row 2: Main Content Host (Start Hub | BookWorkspace | Embedded In-Window View | BusyOverlay) -->
         <Grid Grid.Row="2">
             <views:WelcomeView x:Name="Welcome" />
             <views:BookWorkspaceView x:Name="Workspace" Visibility="Collapsed" />
+
+            <!-- Integrated In-Window View Card (Wiki, Verlauf, Zeitleiste, Statistik, Rechtschreibung, Einstellungen, Hilfe) -->
+            <Border
+                x:Name="EmbeddedViewContainer"
+                Visibility="Collapsed"
+                Margin="10,2,10,10"
+                CornerRadius="8"
+                Background="{ThemeResource ZadurTaskPaneSurfaceBrush}"
+                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                BorderThickness="1">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <!-- Top Breadcrumb + Pop-out Header Bar -->
+                    <Border
+                        Padding="12,8"
+                        BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
+                        BorderThickness="0,0,0,1">
+                        <Grid ColumnSpacing="10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <Button
+                                x:Name="EmbeddedBackButton"
+                                Padding="10,5"
+                                CornerRadius="6"
+                                Click="OnCloseEmbeddedView">
+                                <StackPanel Orientation="Horizontal" Spacing="7">
+                                    <FontIcon Glyph="&#xE72B;" FontSize="12" />
+                                    <TextBlock x:Name="EmbeddedBackText" Text="Zurück zum Manuskript" FontSize="12.5" FontWeight="SemiBold" />
+                                </StackPanel>
+                            </Button>
+
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" Margin="6,0,0,0">
+                                <FontIcon x:Name="EmbeddedHeaderIcon" Glyph="&#xE82D;" FontSize="15" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                                <TextBlock x:Name="EmbeddedHeaderTitle" FontSize="14.5" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            </StackPanel>
+
+                            <Button
+                                x:Name="EmbeddedPopoutButton"
+                                Grid.Column="2"
+                                Padding="10,5"
+                                CornerRadius="6"
+                                Background="Transparent"
+                                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                BorderThickness="1"
+                                ToolTipService.ToolTip="Für einen zweiten Monitor in einem eigenen Fenster öffnen"
+                                Click="OnPopoutEmbeddedView">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <FontIcon Glyph="&#xE8A7;" FontSize="12" />
+                                    <TextBlock Text="In eigenem Fenster öffnen" FontSize="12" />
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+                    </Border>
+
+                    <!-- Hosted Panel -->
+                    <ContentPresenter x:Name="EmbeddedContentHost" Grid.Row="1" />
+                </Grid>
+            </Border>
 
             <!-- Busy overlay -->
             <Grid

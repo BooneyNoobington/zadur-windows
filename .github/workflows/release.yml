@@ -25,7 +25,14 @@ jobs:
         with:
           dotnet-version: "10.0.x"
 
-      - name: Package Self-Contained Windows x64 Release
+      - name: Ensure Inno Setup 6
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "C:\Program Files (x86)\Inno Setup 6\ISCC.exe")) {
+            choco install innosetup -y --no-progress
+          }
+
+      - name: Package Windows x64 Installer & Portable ZIP (with MinGit)
         shell: pwsh
         run: |
           $version = "${{ github.ref_name }}".TrimStart("v")
@@ -37,5 +44,7 @@ jobs:
           prerelease: ${{ contains(github.ref_name, '-') }}
           body_path: RELEASE-NOTES.md
           files: |
+            releases/Zadur-Setup-*-win-x64.exe
+            releases/Zadur-Setup-*-win-x64.exe.sha256
             releases/Zadur-*-win-x64.zip
             releases/Zadur-*-win-x64.zip.sha256

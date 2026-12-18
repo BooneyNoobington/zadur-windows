@@ -2,8 +2,95 @@
     x:Class="Zadur.App.Controls.EditorWebView"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <Grid x:Name="RootGrid" Background="{ThemeResource ZadurEditorSurfaceBrush}">
-        <WebView2 x:Name="WebView" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" />
+    <Grid x:Name="RootGrid" Background="Transparent">
+        <!-- Inset strictly inside parent Card's 8px CornerRadius so WebView2's rectangular native surface never clips the rounded corners -->
+        <WebView2 x:Name="WebView" Margin="4" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" />
+
+        <!-- Word-style floating Fluent selection mini-toolbar -->
+        <Canvas x:Name="OverlayCanvas" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+            <Border
+                x:Name="MiniToolbar"
+                Visibility="Collapsed"
+                Padding="4,3"
+                CornerRadius="8"
+                Background="{ThemeResource ZadurMiniBarSurfaceBrush}"
+                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                BorderThickness="1">
+                <StackPanel Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+                    <Button
+                        x:Name="MiniItalicBtn"
+                        Padding="8,4"
+                        CornerRadius="5"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        ToolTipService.ToolTip="Kursiv (Strg+I)"
+                        Click="OnMiniFormatClick"
+                        Tag="italic">
+                        <TextBlock Text="K" FontStyle="Italic" FontFamily="Georgia" FontSize="13" FontWeight="SemiBold" />
+                    </Button>
+                    <Button
+                        x:Name="MiniBoldBtn"
+                        Padding="8,4"
+                        CornerRadius="5"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        ToolTipService.ToolTip="Fett (Strg+B)"
+                        Click="OnMiniFormatClick"
+                        Tag="bold">
+                        <TextBlock Text="F" FontWeight="Bold" FontFamily="Georgia" FontSize="13" />
+                    </Button>
+                    <Button
+                        x:Name="MiniQuoteBtn"
+                        Padding="7,4"
+                        CornerRadius="5"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        ToolTipService.ToolTip="Zitat (Strg+Umschalt+Q)"
+                        Click="OnMiniFormatClick"
+                        Tag="quote">
+                        <FontIcon Glyph="&#xE8F2;" FontSize="12.5" />
+                    </Button>
+                    <Border Width="1" Height="16" Margin="3,0" Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
+                    <Button
+                        Padding="7,4"
+                        CornerRadius="5"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        ToolTipService.ToolTip="Kommentar hinzufügen (Strg+Alt+M)"
+                        Click="OnMiniFormatClick"
+                        Tag="comment">
+                        <FontIcon Glyph="&#xE90A;" FontSize="12.5" />
+                    </Button>
+                    <Button
+                        Padding="7,4"
+                        CornerRadius="5"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        ToolTipService.ToolTip="TODO hinzufügen (Strg+Alt+T)"
+                        Click="OnMiniFormatClick"
+                        Tag="todo">
+                        <FontIcon Glyph="&#xE73A;" FontSize="12.5" />
+                    </Button>
+                    <Border x:Name="MiniWikiSep" Width="1" Height="16" Margin="3,0" Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
+                    <Button
+                        x:Name="MiniWikiBtn"
+                        Padding="7,4"
+                        CornerRadius="5"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        ToolTipService.ToolTip="Auswahl ins Wiki aufnehmen">
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                            <FontIcon Glyph="&#xE82D;" FontSize="12" />
+                            <TextBlock Text="Wiki" FontSize="11.5" />
+                        </StackPanel>
+                        <Button.Flyout>
+                            <MenuFlyout x:Name="MiniWikiFlyout" Opening="OnMiniWikiFlyoutOpening" />
+                        </Button.Flyout>
+                    </Button>
+                </StackPanel>
+            </Border>
+        </Canvas>
+
         <StackPanel
             x:Name="FallbackPanel"
             Visibility="Collapsed"

@@ -1,8 +1,10 @@
 [CmdletBinding()]
 param(
-    [string]$Version = "1.2.0-beta.1",
+    [string]$Version = "1.2.0-beta.2",
     [switch]$SkipEditor,
     [switch]$SkipRestore,
+    [switch]$SkipMinGit,
+    [switch]$SkipInstaller,
     [switch]$SkipVerify
 )
 
@@ -14,7 +16,9 @@ $publishDir = Join-Path $root "publish\Zadur-$Version-win-x64"
 $askpassPublishDir = Join-Path $root "publish\askpass-win-x64"
 $releasesDir = Join-Path $root "releases"
 $zipPath = Join-Path $releasesDir "Zadur-$Version-win-x64.zip"
-$shaPath = "$zipPath.sha256"
+$zipShaPath = "$zipPath.sha256"
+$setupPath = Join-Path $releasesDir "Zadur-Setup-$Version-win-x64.exe"
+$setupShaPath = "$setupPath.sha256"
 
 Push-Location $root
 try {
@@ -67,21 +71,59 @@ try {
     Get-ChildItem -Path $publishDir -Filter "Zadur.Askpass.*" | Remove-Item -Force -ErrorAction SilentlyContinue
     Copy-Item (Join-Path $askpassPublishDir "Zadur.Askpass.exe") (Join-Path $publishDir "Zadur.Askpass.exe") -Force
 
-    # Strip leftover PDBs from NuGet packages to keep the release ZIP clean
+    # Bundle MinGit into <publishDir>\git so writers never need to install Git separately
+    if (-not $SkipMinGit) {
+        $minGitCache = Join-Path $root "vendor\mingit-2.56.1.2"
+        if (-not (Test-Path (Join-Path $minGitCache "cmd\git.exe"))) {
+            Write-Host "==> Fetching bundled MinGit..." -ForegroundColor Cyan
+            & (Join-Path $PSScriptRoot "fetch-mingit.ps1") -TargetDir $minGitCache | Out-Null
+            if ($LASTEXITCODE -ne 0) { throw "fetch-mingit.ps1 failed" }
+        }
+        $destGit = Join-Path $publishDir "git"
+        Write-Host "==> Bundling MinGit into $destGit..." -ForegroundColor Cyan
+        Copy-Item -Path $minGitCache -Destination $destGit -Recurse -Force
+    }
+
+    # Strip leftover PDBs from NuGet packages to keep the release package clean
     Get-ChildItem -Path $publishDir -Filter "*.pdb" -Recurse | Remove-Item -Force -ErrorAction SilentlyContinue
 
-    # Include friendly tester guide & release notes inside the ZIP
+    # Include release notes inside the package
     Copy-Item (Join-Path $root "RELEASE-NOTES.md") (Join-Path $publishDir "RELEASE-NOTES.md") -Force
 
+    # 1. Portable ZIP
     if (Test-Path $zipPath) { Remove-Item -Force $zipPath }
-    Write-Host "==> Creating release archive: $zipPath" -ForegroundColor Cyan
+    Write-Host "==> Creating portable release archive: $zipPath" -ForegroundColor Cyan
     [System.IO.Compression.ZipFile]::CreateFromDirectory($publishDir, $zipPath, [System.IO.Compression.CompressionLevel]::Optimal, $true)
 
     $hash = (Get-FileHash -Path $zipPath -Algorithm SHA256).Hash.ToLowerInvariant()
-    "$hash  $(Split-Path -Leaf $zipPath)" | Set-Content -Path $shaPath -Encoding ASCII
+    "$hash  $(Split-Path -Leaf $zipPath)" | Set-Content -Path $zipShaPath -Encoding ASCII
     $sizeMb = [Math]::Round((Get-Item $zipPath).Length / 1MB, 1)
     Write-Host "==> Created: $zipPath ($sizeMb MB)" -ForegroundColor Green
     Write-Host "==> SHA-256: $hash" -ForegroundColor Green
+
+    # 2. Inno Setup Installer (.exe) if ISCC is installed
+    if (-not $SkipInstaller) {
+        $iscc = @(
+            "C:\Program Files (x86)\Inno Setup 6\ISCC.exe",
+            "C:\Program Files\Inno Setup 6\ISCC.exe",
+            "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe"
+        ) | Where-Object { Test-Path $_ } | Select-Object -First 1
+
+        if ($iscc) {
+            Write-Host "==> Building Windows Setup installer via Inno Setup..." -ForegroundColor Cyan
+            & $iscc "/DMyAppVersion=$Version" "/DPublishDir=$publishDir" (Join-Path $root "installer\Zadur.iss")
+            if ($LASTEXITCODE -ne 0) { throw "Inno Setup compilation failed" }
+            if (Test-Path $setupPath) {
+                $setupHash = (Get-FileHash -Path $setupPath -Algorithm SHA256).Hash.ToLowerInvariant()
+                "$setupHash  $(Split-Path -Leaf $setupPath)" | Set-Content -Path $setupShaPath -Encoding ASCII
+                $setupMb = [Math]::Round((Get-Item $setupPath).Length / 1MB, 1)
+                Write-Host "==> Created installer: $setupPath ($setupMb MB)" -ForegroundColor Green
+                Write-Host "==> Installer SHA-256: $setupHash" -ForegroundColor Green
+            }
+        } else {
+            Write-Host "==> Inno Setup 6 not found locally (skipping .exe installer; GitHub Actions Release builds it automatically)." -ForegroundColor Yellow
+        }
+    }
 
     if (-not $SkipVerify) {
         Write-Host "==> Verifying extracted tester ZIP (--selftest)..." -ForegroundColor Cyan

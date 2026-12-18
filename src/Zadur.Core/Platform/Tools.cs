@@ -55,10 +55,41 @@ public static class Tools
         return null;
     }
 
-    public static string? GitExecutable => FindExecutable("git");
-    public static string? SshExecutable => FindExecutable("ssh");
-    public static string? SshKeygenExecutable => FindExecutable("ssh-keygen");
-    public static string? SshAddExecutable => FindExecutable("ssh-add");
+    private static string[] BundledGitFolders
+    {
+        get
+        {
+            var baseDir = AppContext.BaseDirectory;
+            return
+            [
+                Path.Combine(baseDir, "git", "cmd"),
+                Path.Combine(baseDir, "git", "mingw64", "bin"),
+            ];
+        }
+    }
+
+    private static string[] BundledUsrBinFolders =>
+        [Path.Combine(AppContext.BaseDirectory, "git", "usr", "bin")];
+
+    public static string? BundledGitExecutable
+    {
+        get
+        {
+            foreach (var dir in BundledGitFolders)
+            {
+                var p = Path.Combine(dir, "git.exe");
+                if (File.Exists(p)) return p;
+            }
+            return null;
+        }
+    }
+
+    public static bool IsUsingBundledGit => BundledGitExecutable is not null;
+
+    public static string? GitExecutable => BundledGitExecutable ?? FindExecutable("git");
+    public static string? SshExecutable => FindExecutable("ssh") ?? FindExecutable("ssh", BundledUsrBinFolders);
+    public static string? SshKeygenExecutable => FindExecutable("ssh-keygen") ?? FindExecutable("ssh-keygen", BundledUsrBinFolders);
+    public static string? SshAddExecutable => FindExecutable("ssh-add") ?? FindExecutable("ssh-add", BundledUsrBinFolders);
     public static string? GpgExecutable => FindExecutable("gpg");
     public static string? SmimesignExecutable => FindExecutable("smimesign");
 

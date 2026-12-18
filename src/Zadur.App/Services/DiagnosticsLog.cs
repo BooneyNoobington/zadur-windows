@@ -35,7 +35,7 @@ public sealed class DiagnosticsLog
         sb.AppendLine("Zadur für Windows: 1.2.0");
         sb.AppendLine($"Windows: {RuntimeInformation.OSDescription} ({RuntimeInformation.OSArchitecture})");
         sb.AppendLine($".NET: {RuntimeInformation.FrameworkDescription}");
-        sb.AppendLine($"Git: {(Tools.GitExecutable is not null ? "vorhanden" : "fehlt")}");
+        sb.AppendLine($"Git: {(Tools.IsUsingBundledGit ? "integriert (MinGit)" : Tools.GitExecutable is not null ? "System-Git" : "fehlt")}");
         sb.AppendLine($"Pandoc: {(Exporter.FindTool("pandoc") is not null ? "vorhanden" : "nicht installiert")}");
         sb.AppendLine($"Typst: {(Exporter.FindTool("typst") is not null ? "vorhanden" : "nicht installiert")}");
         sb.AppendLine($"Signatur: {(settings.SigningSetup is not null ? settings.SigningSetup.Method.Kind.ToString() : "aus")}");

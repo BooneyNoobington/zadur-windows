@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Windows.System;
@@ -12,6 +13,8 @@ namespace Zadur.App.Views;
 
 public sealed partial class BookWorkspaceView : UserControl
 {
+    private const int DefaultFontSizePx = 19;
+
     private BookSession? _session;
     private string? _toastCommitHash;
     private CancellationTokenSource? _toastCts;
@@ -19,14 +22,17 @@ public sealed partial class BookWorkspaceView : UserControl
     private bool _showNavigator = true;
     private bool _showInspector = true;
 
+    public bool IsNavigatorOpen => _showNavigator;
+    public bool IsInspectorOpen => _showInspector;
+
     public event Action? StartExperimentRequested;
     public event Action<string?>? AdoptExperimentRequested;
     public event Action? SetMilestoneRequested;
-    public event Action? OpenWikiRequested;
     public event Action<string>? OpenWikiEntryRequested;
     public event Action<string, WikiKind>? CreateWikiEntryRequested;
     public event Action? OpenHistoryGraphRequested;
-    public event Action? OpenExportRequested;
+    public event Action? OpenStatsRequested;
+    public event Action? OpenSpellingRequested;
     public event Action? OpenServerRequested;
     public event Action? OpenBackupsRequested;
     public event Action<string?>? ExportProofRequested;
@@ -34,12 +40,22 @@ public sealed partial class BookWorkspaceView : UserControl
     public event Action? ImportWordRequested;
     public event Action? OpenConflictsRequested;
     public event Action<bool>? FocusModeChanged;
+    public event Action? ChromeStateChanged;
 
     public BookWorkspaceView()
     {
         InitializeComponent();
 
-        Navigator.TargetSelected += target => Inspector.SetTarget(target);
+        Navigator.TargetSelected += target =>
+        {
+            Inspector.SetTarget(target);
+            if (!_showInspector)
+                ToggleInspector(selectTab: 0);
+            else
+                UpdateToolRailState();
+        };
+
+        Inspector.CloseRequested += () => SetInspectorOpen(false);
         Inspector.OpenBackupsRequested += () => OpenBackupsRequested?.Invoke();
         Inspector.OpenServerRequested += () => OpenServerRequested?.Invoke();
         Inspector.ExportProofRequested += commit => ExportProofRequested?.Invoke(commit);
@@ -67,8 +83,6 @@ public sealed partial class BookWorkspaceView : UserControl
         {
             AttachSessionEvents(session);
             var settings = AppViewModel.Shared.Settings;
-            CommentsToggle.IsChecked = settings.ShowComments;
-            FocusToggle.IsChecked = settings.FocusMode;
             ApplyFocusModeLayout(settings.FocusMode);
             RefreshChrome();
         }
@@ -104,11 +118,23 @@ public sealed partial class BookWorkspaceView : UserControl
         Navigator.Rebuild();
         Inspector.RebuildDetails();
         RefreshStatusBar();
+        ChromeStateChanged?.Invoke();
     });
 
     private void OnHistoryChanged() => RunOnUi(() => Inspector.RebuildHistory());
-    private void OnNotesChanged() => RunOnUi(() => Inspector.RebuildNotes());
-    private void OnFeedbackChanged() => RunOnUi(() => Inspector.RebuildFeedback());
+
+    private void OnNotesChanged() => RunOnUi(() =>
+    {
+        Inspector.RebuildNotes();
+        UpdateRailBadges();
+    });
+
+    private void OnFeedbackChanged() => RunOnUi(() =>
+    {
+        Inspector.RebuildFeedback();
+        UpdateRailBadges();
+    });
+
     private void OnToastChanged(ToastNotice? notice) => RunOnUi(() => ShowToast(notice));
     private void OnOpenWikiEntryRequested(string id) => RunOnUi(() => OpenWikiEntryRequested?.Invoke(id));
 
@@ -122,36 +148,6 @@ public sealed partial class BookWorkspaceView : UserControl
     {
         if (_session is null) return;
 
-        // Branch pill
-        BranchLabel.Text = _session.BranchName;
-        BranchDot.Fill = (Brush)Application.Current.Resources[_session.IsOnExperiment ? "ZadurExperimentBrush" : "ZadurAccentBrush"];
-        DirtyDot.Visibility = _session.HasChangesSinceVersion ? Visibility.Visible : Visibility.Collapsed;
-
-        // Format states
-        ItalicToggle.IsChecked = _session.FormatState.Italic;
-        BoldToggle.IsChecked = _session.FormatState.Bold;
-        QuoteToggle.IsChecked = _session.FormatState.Quote;
-
-        // Server Sync button
-        if (_session.RemoteUrl is null)
-        {
-            SyncButton.Visibility = Visibility.Collapsed;
-        }
-        else
-        {
-            SyncButton.Visibility = Visibility.Visible;
-            SyncButton.IsEnabled = _session.ServerState != ServerSyncState.Syncing;
-            SyncLabel.Text = _session.ServerState switch
-            {
-                ServerSyncState.Syncing => "Gleiche ab …",
-                ServerSyncState.ServerHasNew => "Neu auf Server",
-                ServerSyncState.NeedsMerge => "Konflikt klären",
-                ServerSyncState.Offline => "Offline",
-                ServerSyncState.Untrusted => "Server prüfen",
-                _ => "Abgleichen"
-            };
-        }
-
         // Find bar
         FindBar.Visibility = _session.IsFindOpen ? Visibility.Visible : Visibility.Collapsed;
         if (_session.IsFindOpen) FindBar.RefreshState();
@@ -159,6 +155,7 @@ public sealed partial class BookWorkspaceView : UserControl
         // Comparison overlay
         if (_session.ComparingVersion is not null && _session.ComparingOldText is not null)
         {
+            EditorView.HideMiniToolbar();
             ComparisonView.Show(_session, _session.ComparingVersion, _session.ComparingOldText, _session.ComparingCurrentText ?? "");
             ComparisonView.Visibility = Visibility.Visible;
         }
@@ -169,11 +166,42 @@ public sealed partial class BookWorkspaceView : UserControl
 
         RebuildBanners();
         RefreshStatusBar();
+        UpdateRailBadges();
+        UpdateToolRailState();
+        ChromeStateChanged?.Invoke();
+    }
+
+    private void UpdateRailBadges()
+    {
+        if (_session is null)
+        {
+            NotesBadge.Visibility = Visibility.Collapsed;
+            FeedbackBadge.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        var noteCount = _session.BookNotes.Count;
+        NotesBadge.Visibility = noteCount > 0 ? Visibility.Visible : Visibility.Collapsed;
+        NotesBadgeText.Text = noteCount > 99 ? "99+" : noteCount.ToString();
+
+        var openFeedback = _session.FeedbackEntries.Count(f => !f.IsDone);
+        FeedbackBadge.Visibility = openFeedback > 0 ? Visibility.Visible : Visibility.Collapsed;
+        FeedbackBadgeText.Text = openFeedback > 99 ? "99+" : openFeedback.ToString();
+    }
+
+    private void UpdateToolRailState()
+    {
+        var active = _showInspector ? Inspector.ActiveTabIndex : -1;
+        RailDetailsBtn.IsChecked = active == 0;
+        RailHistoryBtn.IsChecked = active == 1;
+        RailNotesBtn.IsChecked = active == 2;
+        RailFeedbackBtn.IsChecked = active == 3;
     }
 
     private void RefreshStatusBar()
     {
         if (_session is null) return;
+
         SceneCountStatus.Text = $"Szene: {_session.SceneWords:N0} Wörter · {_session.SceneCharacters:N0} Zeichen";
         var goal = _session.Book.Manifest.Goal;
         BookCountStatus.Text = goal is > 0
@@ -182,17 +210,39 @@ public sealed partial class BookWorkspaceView : UserControl
 
         var dailyGoal = AppViewModel.Shared.Settings.DailyWordGoal;
         TodayCountStatus.Text = dailyGoal > 0
-            ? $"Heute: {_session.TodayWords:N0} / {dailyGoal:N0}"
+            ? (_session.TodayWords >= dailyGoal
+                ? $"✓ Heute: {_session.TodayWords:N0} / {dailyGoal:N0}"
+                : $"Heute: {_session.TodayWords:N0} / {dailyGoal:N0}")
             : $"Heute: {_session.TodayWords:N0}";
+
+        LanguageStatus.Text = FormatLanguageLabel(_session.Book.Manifest.Language);
 
         if (_session.IsWritingPending)
             SaveStateStatus.Text = "Speichert …";
         else if (_session.HasChangesSinceVersion)
-            SaveStateStatus.Text = "Auf Festplatte gesichert · Neue Version offen (Strg+S)";
+            SaveStateStatus.Text = "Änderungen offen (Strg+S)";
         else if (_session.LastVersionDate is { } dt)
-            SaveStateStatus.Text = $"Gesichert um {dt.ToLocalTime():HH:mm}";
+            SaveStateStatus.Text = $"Gesichert {dt.ToLocalTime():HH:mm}";
         else
             SaveStateStatus.Text = "Gesichert";
+
+        var pct = (int)Math.Round(AppViewModel.Shared.Settings.EditorFontSize * 100.0 / DefaultFontSizePx);
+        ZoomPercentText.Text = $"{pct} %";
+    }
+
+    private static string FormatLanguageLabel(string lang)
+    {
+        if (string.IsNullOrWhiteSpace(lang)) return "Deutsch";
+        return lang.Trim().ToLowerInvariant() switch
+        {
+            "de" or "de-de" => "Deutsch (DE)",
+            "de-at" => "Deutsch (AT)",
+            "de-ch" => "Deutsch (CH)",
+            "en" or "en-us" => "English (US)",
+            "en-gb" => "English (UK)",
+            "fr" or "fr-fr" => "Français",
+            _ => lang.Trim()
+        };
     }
 
     private void RebuildBanners()
@@ -357,7 +407,7 @@ public sealed partial class BookWorkspaceView : UserControl
         }
     }
 
-    private async Task StartServerMergeAsync()
+    public async Task StartServerMergeAsync()
     {
         if (_session is null) return;
         try
@@ -376,7 +426,9 @@ public sealed partial class BookWorkspaceView : UserControl
     }
 
     // -------------------------------------------------------------------------
-    // Public commands invoked from MainWindow menus & shortcuts
+    // Public commands invoked from MainWindow TitleBar, Ribbon & Shortcuts
+
+    public void PopulateAddMenu(MenuFlyout flyout) => Navigator.PopulateAddMenu(flyout);
 
     public void OpenFind(bool replaceMode)
     {
@@ -415,23 +467,38 @@ public sealed partial class BookWorkspaceView : UserControl
     public void ToggleNavigator()
     {
         _showNavigator = !_showNavigator;
-        NavigatorToggle.IsChecked = _showNavigator;
-        NavigatorColumn.Width = _showNavigator ? new GridLength(252) : new GridLength(0);
+        if (!AppViewModel.Shared.Settings.FocusMode)
+            NavigatorColumn.Width = _showNavigator ? new GridLength(256) : new GridLength(0);
+        ChromeStateChanged?.Invoke();
     }
 
     public void ToggleInspector(int? selectTab = null)
     {
         if (selectTab.HasValue)
         {
-            _showInspector = true;
-            Inspector.SelectTab(selectTab.Value);
+            if (_showInspector && Inspector.ActiveTabIndex == selectTab.Value)
+            {
+                SetInspectorOpen(false);
+            }
+            else
+            {
+                Inspector.SelectTab(selectTab.Value);
+                SetInspectorOpen(true);
+            }
         }
         else
         {
-            _showInspector = !_showInspector;
+            SetInspectorOpen(!_showInspector);
         }
-        InspectorToggle.IsChecked = _showInspector;
-        InspectorColumn.Width = _showInspector ? new GridLength(320) : new GridLength(0);
+    }
+
+    public void SetInspectorOpen(bool open)
+    {
+        _showInspector = open;
+        if (!AppViewModel.Shared.Settings.FocusMode)
+            InspectorColumn.Width = _showInspector ? new GridLength(332) : new GridLength(0);
+        UpdateToolRailState();
+        ChromeStateChanged?.Invoke();
     }
 
     public async Task ToggleCommentsAsync()
@@ -439,9 +506,9 @@ public sealed partial class BookWorkspaceView : UserControl
         var s = AppViewModel.Shared.Settings;
         s.ShowComments = !s.ShowComments;
         s.Save();
-        CommentsToggle.IsChecked = s.ShowComments;
         if (_session is not null && EditorView.IsReady)
             await EditorView.ApplySettingsAsync(s, _session.Book.Manifest);
+        ChromeStateChanged?.Invoke();
     }
 
     public async Task SetFocusModeAsync(bool enabled)
@@ -449,26 +516,40 @@ public sealed partial class BookWorkspaceView : UserControl
         var s = AppViewModel.Shared.Settings;
         s.FocusMode = enabled;
         s.Save();
-        FocusToggle.IsChecked = enabled;
         ApplyFocusModeLayout(enabled);
         FocusModeChanged?.Invoke(enabled);
+        ChromeStateChanged?.Invoke();
         if (_session is not null && EditorView.IsReady)
             await EditorView.ApplySettingsAsync(s, _session.Book.Manifest);
     }
 
     private void ApplyFocusModeLayout(bool focus)
     {
-        ToolbarBorder.Visibility = focus ? Visibility.Collapsed : Visibility.Visible;
         StatusBarBorder.Visibility = focus ? Visibility.Collapsed : Visibility.Visible;
         ExitFocusPill.Visibility = focus ? Visibility.Visible : Visibility.Collapsed;
-        NavigatorColumn.Width = focus || !_showNavigator ? new GridLength(0) : new GridLength(252);
-        InspectorColumn.Width = focus || !_showInspector ? new GridLength(0) : new GridLength(320);
+        NavigatorColumn.Width = focus || !_showNavigator ? new GridLength(0) : new GridLength(256);
+        InspectorColumn.Width = focus || !_showInspector ? new GridLength(0) : new GridLength(332);
+        RailColumn.Width = focus ? new GridLength(0) : new GridLength(46);
+        ManuscriptCard.Margin = focus ? new Thickness(0) : new Thickness(4, 4, 6, 4);
+        ManuscriptCard.CornerRadius = focus ? new CornerRadius(0) : new CornerRadius(8);
+        ManuscriptCard.BorderThickness = focus ? new Thickness(0) : new Thickness(1);
+        EditorView.SetCardRounded(!focus);
     }
 
     public async Task ApplyEditorSettingsAsync()
     {
+        RefreshStatusBar();
         if (_session is not null && EditorView.IsReady)
             await EditorView.ApplySettingsAsync(AppViewModel.Shared.Settings, _session.Book.Manifest);
+    }
+
+    public async Task AdjustZoomAsync(int? absolutePx = null, int deltaPx = 0)
+    {
+        var s = AppViewModel.Shared.Settings;
+        var next = absolutePx ?? (s.EditorFontSize + deltaPx);
+        s.EditorFontSize = Math.Clamp(next, 13, 30);
+        s.Save();
+        await ApplyEditorSettingsAsync();
     }
 
     // -------------------------------------------------------------------------
@@ -540,11 +621,11 @@ public sealed partial class BookWorkspaceView : UserControl
         ToastBorder.Visibility = Visibility.Collapsed;
 
     // -------------------------------------------------------------------------
-    // Branch & Experiment flyout
+    // Branch & Experiment flyout (reusable from MainWindow TitleBar)
 
-    private async void OnBranchFlyoutOpening(object? sender, object e)
+    public async Task PopulateBranchFlyoutAsync(MenuFlyout flyout)
     {
-        BranchFlyout.Items.Clear();
+        flyout.Items.Clear();
         if (_session is null) return;
 
         var mainBranch = await _session.Book.MainBranchAsync();
@@ -554,14 +635,14 @@ public sealed partial class BookWorkspaceView : UserControl
             IsChecked = !_session.IsOnExperiment
         };
         mainItem.Click += async (_, _) => await SwitchBranchAsync(mainBranch);
-        BranchFlyout.Items.Add(mainItem);
+        flyout.Items.Add(mainItem);
 
         var activeExps = _session.Experiments.Where(x => !x.IsShelved).ToList();
         var shelvedExps = _session.Experiments.Where(x => x.IsShelved).ToList();
 
         if (activeExps.Count > 0)
         {
-            BranchFlyout.Items.Add(new MenuFlyoutSeparator());
+            flyout.Items.Add(new MenuFlyoutSeparator());
             foreach (var exp in activeExps)
             {
                 var b = exp.Branch;
@@ -571,24 +652,24 @@ public sealed partial class BookWorkspaceView : UserControl
                     IsChecked = _session.CurrentBranch == b
                 };
                 item.Click += async (_, _) => await SwitchBranchAsync(b);
-                BranchFlyout.Items.Add(item);
+                flyout.Items.Add(item);
             }
         }
 
-        BranchFlyout.Items.Add(new MenuFlyoutSeparator());
+        flyout.Items.Add(new MenuFlyoutSeparator());
 
-        var newExp = new MenuFlyoutItem { Text = "Neues Experiment starten …" };
+        var newExp = new MenuFlyoutItem { Text = "Neues Experiment starten …", Icon = new FontIcon { Glyph = "\uE710" } };
         newExp.Click += (_, _) => StartExperimentRequested?.Invoke();
-        BranchFlyout.Items.Add(newExp);
+        flyout.Items.Add(newExp);
 
         if (_session.IsOnExperiment)
         {
             var curBranch = _session.CurrentBranch;
-            var adoptItem = new MenuFlyoutItem { Text = "In Hauptfassung übernehmen …" };
+            var adoptItem = new MenuFlyoutItem { Text = "In Hauptfassung übernehmen …", Icon = new FontIcon { Glyph = "\uE73E" } };
             adoptItem.Click += (_, _) => AdoptExperimentRequested?.Invoke(curBranch);
-            BranchFlyout.Items.Add(adoptItem);
+            flyout.Items.Add(adoptItem);
 
-            var shelveItem = new MenuFlyoutItem { Text = "Experiment ablegen" };
+            var shelveItem = new MenuFlyoutItem { Text = "Experiment ablegen", Icon = new FontIcon { Glyph = "\uE7B8" } };
             shelveItem.Click += async (_, _) =>
             {
                 try
@@ -602,7 +683,7 @@ public sealed partial class BookWorkspaceView : UserControl
                 }
                 catch (Exception ex) { _session.RaiseError(ex.Message); }
             };
-            BranchFlyout.Items.Add(shelveItem);
+            flyout.Items.Add(shelveItem);
         }
         else if (activeExps.Count > 0)
         {
@@ -614,7 +695,7 @@ public sealed partial class BookWorkspaceView : UserControl
                 item.Click += (_, _) => AdoptExperimentRequested?.Invoke(b);
                 adoptSub.Items.Add(item);
             }
-            BranchFlyout.Items.Add(adoptSub);
+            flyout.Items.Add(adoptSub);
         }
 
         if (shelvedExps.Count > 0)
@@ -635,14 +716,14 @@ public sealed partial class BookWorkspaceView : UserControl
                 };
                 shelvedSub.Items.Add(item);
             }
-            BranchFlyout.Items.Add(shelvedSub);
+            flyout.Items.Add(shelvedSub);
         }
 
-        BranchFlyout.Items.Add(new MenuFlyoutSeparator());
+        flyout.Items.Add(new MenuFlyoutSeparator());
 
-        var msItem = new MenuFlyoutItem { Text = "Meilenstein setzen …" };
+        var msItem = new MenuFlyoutItem { Text = "Meilenstein setzen …", Icon = new FontIcon { Glyph = "\uE7C1" } };
         msItem.Click += (_, _) => SetMilestoneRequested?.Invoke();
-        BranchFlyout.Items.Add(msItem);
+        flyout.Items.Add(msItem);
     }
 
     private async Task SwitchBranchAsync(string branch)
@@ -669,39 +750,32 @@ public sealed partial class BookWorkspaceView : UserControl
     }
 
     // -------------------------------------------------------------------------
-    // Toolbar event handlers
+    // Right-Edge Tool Rail & Status Bar event handlers
 
-    private void OnToggleNavigator(object sender, RoutedEventArgs e) => ToggleNavigator();
-    private void OnToggleInspector(object sender, RoutedEventArgs e) => ToggleInspector();
-    private async void OnSaveVersionClick(object sender, RoutedEventArgs e)
+    private void OnRailPaneClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is ToggleButton tb && int.TryParse(tb.Tag?.ToString(), out var idx))
+            ToggleInspector(selectTab: idx);
+    }
+
+    private void OnRailSpellingClick(object sender, RoutedEventArgs e) => OpenSpellingRequested?.Invoke();
+
+    private void OnStatusSceneClick(object sender, RoutedEventArgs e)
     {
         if (_session is not null)
-            await _session.SaveVersionAsync();
+        {
+            Inspector.SetTarget(new InspectorTarget(InspectorTargetKind.Scene, _session.SelectedSceneId));
+            SetInspectorOpen(true);
+        }
     }
 
-    private async void OnFormatClick(object sender, RoutedEventArgs e)
-    {
-        if (sender is FrameworkElement fe && fe.Tag is string kind)
-            await FormatAsync(kind);
-    }
-
-    private async void OnToggleComments(object sender, RoutedEventArgs e) => await ToggleCommentsAsync();
-    private async void OnToggleFocus(object sender, RoutedEventArgs e) => await SetFocusModeAsync(FocusToggle.IsChecked == true);
+    private void OnStatusStatsClick(object sender, RoutedEventArgs e) => OpenStatsRequested?.Invoke();
+    private void OnStatusSpellingClick(object sender, RoutedEventArgs e) => OpenSpellingRequested?.Invoke();
+    private async void OnZoomOutClick(object sender, RoutedEventArgs e) => await AdjustZoomAsync(deltaPx: -1);
+    private async void OnZoomResetClick(object sender, RoutedEventArgs e) => await AdjustZoomAsync(absolutePx: DefaultFontSizePx);
+    private async void OnZoomInClick(object sender, RoutedEventArgs e) => await AdjustZoomAsync(deltaPx: +1);
+    private async void OnStatusFocusClick(object sender, RoutedEventArgs e) => await SetFocusModeAsync(true);
     private async void OnExitFocusClick(object sender, RoutedEventArgs e) => await SetFocusModeAsync(false);
-
-    private async void OnSyncClick(object sender, RoutedEventArgs e)
-    {
-        if (_session is null) return;
-        if (_session.ServerState == ServerSyncState.NeedsMerge)
-            await StartServerMergeAsync();
-        else if (_session.ServerState == ServerSyncState.Untrusted)
-            OpenServerRequested?.Invoke();
-        else
-            await _session.SyncAsync(integrate: true, silent: false);
-    }
-
-    private void OnOpenWikiClick(object sender, RoutedEventArgs e) => OpenWikiRequested?.Invoke();
-    private void OnExportClick(object sender, RoutedEventArgs e) => OpenExportRequested?.Invoke();
 
     private async void OnEscapePressed()
     {

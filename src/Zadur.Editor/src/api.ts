@@ -19,6 +19,8 @@ export type HostMessage =
   /** Sent on right-click, before the native menu opens: the selection (or the word under the
    *  mouse) and the wiki entry under the mouse, if any. */
   | { type: "contextMenu"; text: string; wikiId: string | null; from: number; to: number; x?: number; y?: number }
+  /** Sent when the user selects text, for a Word-style floating mini-toolbar on Windows. */
+  | { type: "selectionToolbar"; visible: boolean; x: number; y: number; from: number; to: number; text: string }
   /** Which formats the selection is in (sent when that changes), for the format buttons. */
   | ({ type: "format" } & FormatState)
   /** Sent when it changes: the wiki entry whose name the cursor is on, the selection if it

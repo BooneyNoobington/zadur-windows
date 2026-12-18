@@ -6,239 +6,343 @@
     xmlns:views="using:Zadur.App.Views">
     <Grid>
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!-- Clean native Fluent toolbar -->
-        <Border
-            x:Name="ToolbarBorder"
-            Padding="10,5"
-            Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-            BorderThickness="0,0,0,1">
-            <Grid ColumnSpacing="8">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-
-                <!-- Left: Navigator toggle + Version/Experiment selector -->
-                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                    <ToggleButton
-                        x:Name="NavigatorToggle"
-                        IsChecked="True"
-                        Padding="7,5"
-                        ToolTipService.ToolTip="Navigator ein-/ausblenden"
-                        Click="OnToggleNavigator">
-                        <FontIcon Glyph="&#xE8A0;" FontSize="14" />
-                    </ToggleButton>
-
-                    <Button x:Name="BranchButton" Padding="10,5">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <Ellipse x:Name="BranchDot" Width="8" Height="8" Fill="{StaticResource ZadurAccentBrush}" />
-                            <TextBlock x:Name="BranchLabel" Text="Hauptfassung" FontSize="12.5" FontWeight="SemiBold" />
-                            <FontIcon Glyph="&#xE70D;" FontSize="10" Opacity="0.7" />
-                        </StackPanel>
-                        <Button.Flyout>
-                            <MenuFlyout x:Name="BranchFlyout" Opening="OnBranchFlyoutOpening" />
-                        </Button.Flyout>
-                    </Button>
-
-                    <Button
-                        x:Name="SaveVersionButton"
-                        Padding="10,5"
-                        ToolTipService.ToolTip="Version im Verlauf sichern (Strg+S)"
-                        Click="OnSaveVersionClick">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <FontIcon Glyph="&#xE74E;" FontSize="13" />
-                            <TextBlock Text="Sichern" FontSize="12.5" />
-                            <Ellipse x:Name="DirtyDot" Width="6" Height="6" Fill="{StaticResource ZadurWarmAmberBrush}" Visibility="Collapsed" />
-                        </StackPanel>
-                    </Button>
-                </StackPanel>
-
-                <!-- Center: Formatting buttons -->
-                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="3" HorizontalAlignment="Center" VerticalAlignment="Center">
-                    <ToggleButton x:Name="ItalicToggle" Padding="8,4" ToolTipService.ToolTip="Kursiv (Strg+I)" Click="OnFormatClick" Tag="italic">
-                        <TextBlock Text="K" FontStyle="Italic" FontFamily="Georgia" FontSize="13" FontWeight="SemiBold" />
-                    </ToggleButton>
-                    <ToggleButton x:Name="BoldToggle" Padding="8,4" ToolTipService.ToolTip="Fett (Strg+B)" Click="OnFormatClick" Tag="bold">
-                        <TextBlock Text="F" FontWeight="Bold" FontFamily="Georgia" FontSize="13" />
-                    </ToggleButton>
-                    <ToggleButton x:Name="QuoteToggle" Padding="8,4" ToolTipService.ToolTip="Zitat (Strg+Umschalt+Q)" Click="OnFormatClick" Tag="quote">
-                        <FontIcon Glyph="&#xE8F2;" FontSize="13" />
-                    </ToggleButton>
-                    <Border Width="1" Height="18" Margin="4,0" Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
-                    <Button Padding="8,4" ToolTipService.ToolTip="Kommentar einfügen (Strg+Alt+M)" Click="OnFormatClick" Tag="comment">
-                        <FontIcon Glyph="&#xE90A;" FontSize="13" />
-                    </Button>
-                    <Button Padding="8,4" ToolTipService.ToolTip="TODO einfügen (Strg+Alt+T)" Click="OnFormatClick" Tag="todo">
-                        <FontIcon Glyph="&#xE73A;" FontSize="13" />
-                    </Button>
-                    <ToggleButton x:Name="CommentsToggle" IsChecked="True" Padding="8,4" ToolTipService.ToolTip="Kommentare anzeigen (Strg+Umschalt+K)" Click="OnToggleComments">
-                        <FontIcon Glyph="&#xE8BD;" FontSize="13" />
-                    </ToggleButton>
-                    <Border Width="1" Height="18" Margin="4,0" Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
-                    <ToggleButton x:Name="FocusToggle" Padding="8,4" ToolTipService.ToolTip="Fokusmodus (Strg+Umschalt+F)" Click="OnToggleFocus">
-                        <FontIcon Glyph="&#xE740;" FontSize="13" />
-                    </ToggleButton>
-                </StackPanel>
-
-                <!-- Right: Server sync pill, Wiki, Export, Inspector toggle -->
-                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                    <Button
-                        x:Name="SyncButton"
-                        Visibility="Collapsed"
-                        Padding="9,5"
-                        ToolTipService.ToolTip="Mit Server abgleichen"
-                        Click="OnSyncClick">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <FontIcon x:Name="SyncIcon" Glyph="&#xE895;" FontSize="13" />
-                            <TextBlock x:Name="SyncLabel" Text="Abgleichen" FontSize="12" />
-                        </StackPanel>
-                    </Button>
-
-                    <Button Padding="9,5" ToolTipService.ToolTip="Wiki öffnen (Strg+Alt+W)" Click="OnOpenWikiClick">
-                        <StackPanel Orientation="Horizontal" Spacing="5">
-                            <FontIcon Glyph="&#xE82D;" FontSize="13" />
-                            <TextBlock Text="Wiki" FontSize="12.5" />
-                        </StackPanel>
-                    </Button>
-
-                    <Button Padding="9,5" ToolTipService.ToolTip="Buch exportieren (Strg+E)" Click="OnExportClick">
-                        <StackPanel Orientation="Horizontal" Spacing="5">
-                            <FontIcon Glyph="&#xEDE1;" FontSize="13" />
-                            <TextBlock Text="Export" FontSize="12.5" />
-                        </StackPanel>
-                    </Button>
-
-                    <ToggleButton
-                        x:Name="InspectorToggle"
-                        IsChecked="True"
-                        Padding="7,5"
-                        ToolTipService.ToolTip="Inspektor ein-/ausblenden"
-                        Click="OnToggleInspector">
-                        <FontIcon Glyph="&#xE946;" FontSize="14" />
-                    </ToggleButton>
-                </StackPanel>
-            </Grid>
-        </Border>
-
-        <!-- Main 3-pane content -->
-        <Grid Grid.Row="1">
+        <!-- Main Windows 11 4-column Fluent workspace: Navigator | Manuscript Card | Task Pane | Tool Rail -->
+        <Grid Grid.Row="0">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition x:Name="NavigatorColumn" Width="252" />
+                <ColumnDefinition x:Name="NavigatorColumn" Width="256" />
                 <ColumnDefinition Width="*" />
-                <ColumnDefinition x:Name="InspectorColumn" Width="320" />
+                <ColumnDefinition x:Name="InspectorColumn" Width="332" />
+                <ColumnDefinition x:Name="RailColumn" Width="46" />
             </Grid.ColumnDefinitions>
 
-            <!-- Left: Navigator -->
+            <!-- Col 0: Transparent MicaAlt Navigator -->
             <views:NavigatorPane x:Name="Navigator" Grid.Column="0" />
 
-            <!-- Center: Banners + FindBar + Editor/Comparison + Toast + StatusBar -->
+            <!-- Col 1: Banners + FindBar + Elevated Rounded Manuscript Sheet Card -->
             <Grid Grid.Column="1">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
-                    <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
                 <!-- Dynamic InfoBar banners -->
-                <StackPanel x:Name="BannersPanel" Grid.Row="0" Spacing="0" />
+                <StackPanel x:Name="BannersPanel" Grid.Row="0" Margin="4,4,6,0" Spacing="4" />
 
                 <!-- Find & Replace bar -->
-                <views:FindBarControl x:Name="FindBar" Grid.Row="1" Visibility="Collapsed" />
+                <views:FindBarControl
+                    x:Name="FindBar"
+                    Grid.Row="1"
+                    Visibility="Collapsed"
+                    Margin="4,4,6,0" />
 
-                <!-- Editor + Comparison + Floating Toast -->
-                <Grid Grid.Row="2">
-                    <controls:EditorWebView x:Name="EditorView" />
-                    <views:ComparisonOverlay x:Name="ComparisonView" Visibility="Collapsed" />
-
-                    <!-- Focus mode floating exit pill -->
-                    <Button
-                        x:Name="ExitFocusPill"
-                        Visibility="Collapsed"
-                        HorizontalAlignment="Right"
-                        VerticalAlignment="Top"
-                        Margin="16"
-                        Opacity="0.72"
-                        Content="Fokusmodus beenden (Esc)"
-                        Click="OnExitFocusClick" />
-
-                    <!-- Floating Save Toast with optional inline version note -->
-                    <Border
-                        x:Name="ToastBorder"
-                        Visibility="Collapsed"
-                        HorizontalAlignment="Center"
-                        VerticalAlignment="Top"
-                        Margin="16,14,16,0"
-                        Padding="14,9"
-                        CornerRadius="8"
-                        Background="{ThemeResource ZadurToastBackground}"
-                        BorderBrush="{ThemeResource ZadurToastBorder}"
-                        BorderThickness="1">
-                        <StackPanel Spacing="6" MaxWidth="460">
-                            <Grid ColumnSpacing="10">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock x:Name="ToastMessage" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap" />
-                                <Button Grid.Column="1" Padding="4,2" Background="Transparent" BorderThickness="0" Click="OnCloseToastClick">
-                                    <FontIcon Glyph="&#xE711;" FontSize="11" />
-                                </Button>
-                            </Grid>
-                            <Grid x:Name="ToastNoteRow" Visibility="Collapsed" ColumnSpacing="6">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <TextBox
-                                    x:Name="ToastNoteBox"
-                                    PlaceholderText="Optional: Notiz zu dieser Version hinzufügen …"
-                                    GotFocus="OnToastNoteFocus"
-                                    KeyDown="OnToastNoteKeyDown" />
-                                <Button Grid.Column="1" Content="Speichern" Click="OnSaveToastNoteClick" />
-                            </Grid>
-                        </StackPanel>
-                    </Border>
-                </Grid>
-
-                <!-- Bottom status bar -->
+                <!-- Elevated Rounded Manuscript Sheet Card -->
                 <Border
-                    x:Name="StatusBarBorder"
-                    Grid.Row="3"
-                    Padding="14,5"
-                    Background="{ThemeResource ZadurSubtlePanelBrush}"
+                    x:Name="ManuscriptCard"
+                    Grid.Row="2"
+                    Margin="4,4,6,4"
+                    CornerRadius="8"
+                    Background="{ThemeResource ZadurEditorSurfaceBrush}"
                     BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                    BorderThickness="0,1,0,0">
+                    BorderThickness="1">
                     <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
+                        <controls:EditorWebView x:Name="EditorView" />
+                        <views:ComparisonOverlay x:Name="ComparisonView" Visibility="Collapsed" />
 
-                        <StackPanel Orientation="Horizontal" Spacing="16" VerticalAlignment="Center">
-                            <TextBlock x:Name="SceneCountStatus" FontSize="11.5" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                            <TextBlock x:Name="BookCountStatus" FontSize="11.5" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                            <TextBlock x:Name="TodayCountStatus" FontSize="11.5" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                        </StackPanel>
+                        <!-- Focus mode floating exit pill -->
+                        <Button
+                            x:Name="ExitFocusPill"
+                            Visibility="Collapsed"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Top"
+                            Margin="18"
+                            Padding="12,6"
+                            CornerRadius="16"
+                            Opacity="0.80"
+                            Content="Fokusmodus beenden (Esc)"
+                            Click="OnExitFocusClick" />
 
-                        <TextBlock
-                            x:Name="SaveStateStatus"
-                            Grid.Column="1"
-                            FontSize="11.5"
-                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                            VerticalAlignment="Center" />
+                        <!-- Floating Save Toast with optional inline version note -->
+                        <Border
+                            x:Name="ToastBorder"
+                            Visibility="Collapsed"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Top"
+                            Margin="16,14,16,0"
+                            Padding="14,9"
+                            CornerRadius="8"
+                            Background="{ThemeResource ZadurToastBackground}"
+                            BorderBrush="{ThemeResource ZadurToastBorder}"
+                            BorderThickness="1">
+                            <StackPanel Spacing="6" MaxWidth="460">
+                                <Grid ColumnSpacing="10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock x:Name="ToastMessage" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                    <Button Grid.Column="1" Padding="4,2" Background="Transparent" BorderThickness="0" Click="OnCloseToastClick">
+                                        <FontIcon Glyph="&#xE711;" FontSize="11" />
+                                    </Button>
+                                </Grid>
+                                <Grid x:Name="ToastNoteRow" Visibility="Collapsed" ColumnSpacing="6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox
+                                        x:Name="ToastNoteBox"
+                                        PlaceholderText="Optional: Notiz zu dieser Version hinzufügen …"
+                                        GotFocus="OnToastNoteFocus"
+                                        KeyDown="OnToastNoteKeyDown" />
+                                    <Button Grid.Column="1" Content="Speichern" Click="OnSaveToastNoteClick" />
+                                </Grid>
+                            </StackPanel>
+                        </Border>
                     </Grid>
                 </Border>
             </Grid>
 
-            <!-- Right: Inspector -->
-            <views:InspectorPane x:Name="Inspector" Grid.Column="2" />
+            <!-- Col 2: Dismissible Contextual Task Pane -->
+            <views:InspectorPane x:Name="Inspector" Grid.Column="2" Margin="0,4,4,4" />
+
+            <!-- Col 3: Windows 11 Right-Edge Vertical Tool Rail on MicaAlt -->
+            <StackPanel
+                x:Name="ToolRail"
+                Grid.Column="3"
+                Padding="4,6,6,8"
+                Spacing="4"
+                HorizontalAlignment="Center">
+                <ToggleButton
+                    x:Name="RailDetailsBtn"
+                    Width="34"
+                    Height="34"
+                    Padding="0"
+                    CornerRadius="6"
+                    IsChecked="True"
+                    ToolTipService.ToolTip="Szenen- &amp; Buchdetails"
+                    Click="OnRailPaneClick"
+                    Tag="0">
+                    <FontIcon Glyph="&#xE946;" FontSize="14" />
+                </ToggleButton>
+
+                <ToggleButton
+                    x:Name="RailHistoryBtn"
+                    Width="34"
+                    Height="34"
+                    Padding="0"
+                    CornerRadius="6"
+                    ToolTipService.ToolTip="Szenen-Verlauf"
+                    Click="OnRailPaneClick"
+                    Tag="1">
+                    <FontIcon Glyph="&#xE81C;" FontSize="14" />
+                </ToggleButton>
+
+                <Grid Width="34" Height="34">
+                    <ToggleButton
+                        x:Name="RailNotesBtn"
+                        Width="34"
+                        Height="34"
+                        Padding="0"
+                        CornerRadius="6"
+                        ToolTipService.ToolTip="Notizen &amp; TODOs"
+                        Click="OnRailPaneClick"
+                        Tag="2">
+                        <FontIcon Glyph="&#xE90A;" FontSize="14" />
+                    </ToggleButton>
+                    <Border
+                        x:Name="NotesBadge"
+                        Visibility="Collapsed"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Top"
+                        Margin="0,-2,-2,0"
+                        Padding="4,0"
+                        MinWidth="15"
+                        Height="15"
+                        CornerRadius="8"
+                        IsHitTestVisible="False"
+                        Background="{ThemeResource AccentFillColorDefaultBrush}">
+                        <TextBlock
+                            x:Name="NotesBadgeText"
+                            FontSize="9.5"
+                            FontWeight="SemiBold"
+                            Foreground="White"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center" />
+                    </Border>
+                </Grid>
+
+                <Grid Width="34" Height="34">
+                    <ToggleButton
+                        x:Name="RailFeedbackBtn"
+                        Width="34"
+                        Height="34"
+                        Padding="0"
+                        CornerRadius="6"
+                        ToolTipService.ToolTip="Feedback-Postfach"
+                        Click="OnRailPaneClick"
+                        Tag="3">
+                        <FontIcon Glyph="&#xE8BD;" FontSize="14" />
+                    </ToggleButton>
+                    <Border
+                        x:Name="FeedbackBadge"
+                        Visibility="Collapsed"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Top"
+                        Margin="0,-2,-2,0"
+                        Padding="4,0"
+                        MinWidth="15"
+                        Height="15"
+                        CornerRadius="8"
+                        IsHitTestVisible="False"
+                        Background="{StaticResource ZadurWarmAmberBrush}">
+                        <TextBlock
+                            x:Name="FeedbackBadgeText"
+                            FontSize="9.5"
+                            FontWeight="SemiBold"
+                            Foreground="White"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center" />
+                    </Border>
+                </Grid>
+
+                <Border Height="1" Width="22" Margin="0,4" Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
+
+                <Button
+                    x:Name="RailSpellingBtn"
+                    Width="34"
+                    Height="34"
+                    Padding="0"
+                    CornerRadius="6"
+                    Background="Transparent"
+                    BorderThickness="0"
+                    ToolTipService.ToolTip="Rechtschreibung im Buch prüfen (Strg+Umschalt+R)"
+                    Click="OnRailSpellingClick">
+                    <FontIcon Glyph="&#xF87B;" FontSize="14" />
+                </Button>
+            </StackPanel>
+        </Grid>
+
+        <!-- Word-Style Interactive Bottom Status Bar on MicaAlt -->
+        <Grid
+            x:Name="StatusBarBorder"
+            Grid.Row="1"
+            Height="30"
+            Padding="12,0,10,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Left clickable status pills -->
+            <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                <Button
+                    Padding="7,2"
+                    CornerRadius="4"
+                    Background="Transparent"
+                    BorderThickness="0"
+                    ToolTipService.ToolTip="Szenendetails öffnen"
+                    Click="OnStatusSceneClick">
+                    <TextBlock x:Name="SceneCountStatus" FontSize="11.5" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                </Button>
+
+                <Border Width="1" Height="12" Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
+
+                <Button
+                    Padding="7,2"
+                    CornerRadius="4"
+                    Background="Transparent"
+                    BorderThickness="0"
+                    ToolTipService.ToolTip="Schreibstatistik &amp; Ziele öffnen"
+                    Click="OnStatusStatsClick">
+                    <TextBlock x:Name="BookCountStatus" FontSize="11.5" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                </Button>
+
+                <Border Width="1" Height="12" Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
+
+                <Button
+                    Padding="7,2"
+                    CornerRadius="4"
+                    Background="Transparent"
+                    BorderThickness="0"
+                    ToolTipService.ToolTip="Tagesziel in der Schreibstatistik öffnen"
+                    Click="OnStatusStatsClick">
+                    <TextBlock x:Name="TodayCountStatus" FontSize="11.5" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                </Button>
+
+                <Border Width="1" Height="12" Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
+
+                <Button
+                    Padding="7,2"
+                    CornerRadius="4"
+                    Background="Transparent"
+                    BorderThickness="0"
+                    ToolTipService.ToolTip="Rechtschreibung im ganzen Buch prüfen"
+                    Click="OnStatusSpellingClick">
+                    <TextBlock x:Name="LanguageStatus" FontSize="11.5" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                </Button>
+            </StackPanel>
+
+            <!-- Right: Save state + Word-style live Text Zoom + View Mode toggles -->
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                <TextBlock
+                    x:Name="SaveStateStatus"
+                    FontSize="11.5"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    VerticalAlignment="Center"
+                    Margin="0,0,4,0" />
+
+                <Border Width="1" Height="13" Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
+
+                <!-- Word-style Text Zoom control (- 100% +) -->
+                <StackPanel Orientation="Horizontal" Spacing="1" VerticalAlignment="Center">
+                    <Button
+                        Padding="6,2"
+                        CornerRadius="4"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        ToolTipService.ToolTip="Text verkleinern"
+                        Click="OnZoomOutClick">
+                        <FontIcon Glyph="&#xE738;" FontSize="10" />
+                    </Button>
+                    <Button
+                        x:Name="ZoomResetBtn"
+                        Padding="6,2"
+                        CornerRadius="4"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        ToolTipService.ToolTip="Schriftgröße auf Standard (100 %) zurücksetzen"
+                        Click="OnZoomResetClick">
+                        <TextBlock x:Name="ZoomPercentText" Text="100 %" FontSize="11.5" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    </Button>
+                    <Button
+                        Padding="6,2"
+                        CornerRadius="4"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        ToolTipService.ToolTip="Text vergrößern"
+                        Click="OnZoomInClick">
+                        <FontIcon Glyph="&#xE710;" FontSize="10" />
+                    </Button>
+                </StackPanel>
+
+                <Border Width="1" Height="13" Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
+
+                <!-- Compact View Modes (Write vs Focus) -->
+                <Button
+                    Padding="6,3"
+                    CornerRadius="4"
+                    Background="Transparent"
+                    BorderThickness="0"
+                    ToolTipService.ToolTip="Fokusmodus (Strg+Umschalt+F)"
+                    Click="OnStatusFocusClick">
+                    <FontIcon Glyph="&#xE740;" FontSize="11.5" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                </Button>
+            </StackPanel>
         </Grid>
     </Grid>
 </UserControl>

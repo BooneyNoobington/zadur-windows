@@ -20,6 +20,9 @@ public sealed partial class EditorWebView : UserControl, IEditorBridge
     private BookSession? _session;
     private bool _initialized;
     private bool _isReady;
+    private int _miniFrom;
+    private int _miniTo;
+    private string _miniText = string.Empty;
 
     public bool IsReady => _isReady;
 
@@ -31,11 +34,18 @@ public sealed partial class EditorWebView : UserControl, IEditorBridge
     {
         InitializeComponent();
         Loaded += OnLoaded;
+        SizeChanged += (_, _) => HideMiniToolbar();
+    }
+
+    public void SetCardRounded(bool rounded)
+    {
+        WebView.Margin = rounded ? new Thickness(4) : new Thickness(0);
     }
 
     public void BindSession(BookSession? session)
     {
         _session = session;
+        HideMiniToolbar();
         if (_isReady && session is not null)
             _ = session.AttachEditorAsync(this);
     }
@@ -51,6 +61,7 @@ public sealed partial class EditorWebView : UserControl, IEditorBridge
             Directory.CreateDirectory(userData);
             var env = await CoreWebView2Environment.CreateWithOptionsAsync(null, userData, null);
             await WebView.EnsureCoreWebView2Async(env);
+            WebView.DefaultBackgroundColor = Microsoft.UI.Colors.Transparent;
 
             var core = WebView.CoreWebView2;
             core.Settings.AreDefaultContextMenusEnabled = false;
@@ -89,6 +100,7 @@ public sealed partial class EditorWebView : UserControl, IEditorBridge
     private void ShowFallback(string msg)
     {
         WebView.Visibility = Visibility.Collapsed;
+        HideMiniToolbar();
         FallbackPanel.Visibility = Visibility.Visible;
         FallbackMessage.Text = msg;
     }
@@ -133,15 +145,22 @@ public sealed partial class EditorWebView : UserControl, IEditorBridge
                     break;
 
                 case "openWiki":
+                    HideMiniToolbar();
                     if (root.TryGetProperty("id", out var idProp) && idProp.GetString() is { Length: > 0 } wikiId)
                         _session?.OnEditorOpenWiki(wikiId);
                     break;
 
                 case "escape":
+                    HideMiniToolbar();
                     EscapePressed?.Invoke();
                     break;
 
+                case "selectionToolbar":
+                    HandleSelectionToolbar(root);
+                    break;
+
                 case "contextMenu":
+                    HideMiniToolbar();
                     var req = new EditorContextMenuRequest(
                         Text: root.TryGetProperty("text", out var tx) ? tx.GetString() ?? "" : "",
                         WikiId: root.TryGetProperty("wikiId", out var wk) && wk.ValueKind == JsonValueKind.String ? wk.GetString() : null,
@@ -158,6 +177,103 @@ public sealed partial class EditorWebView : UserControl, IEditorBridge
             // Ignore malformed JS messages
         }
     }
+
+    // -------------------------------------------------------------------------
+    // Word-style floating selection mini-toolbar
+
+    private void HandleSelectionToolbar(JsonElement root)
+    {
+        var visible = root.TryGetProperty("visible", out var vis) && vis.GetBoolean();
+        if (!visible || _session is null || _session.ComparingVersion is not null)
+        {
+            HideMiniToolbar();
+            return;
+        }
+
+        _miniFrom = root.TryGetProperty("from", out var fr) ? fr.GetInt32() : 0;
+        _miniTo = root.TryGetProperty("to", out var to) ? to.GetInt32() : 0;
+        _miniText = (root.TryGetProperty("text", out var tx) ? tx.GetString() ?? "" : "").Trim();
+        var x = (root.TryGetProperty("x", out var xp) ? xp.GetDouble() : 0) + WebView.Margin.Left;
+        var y = (root.TryGetProperty("y", out var yp) ? yp.GetDouble() : 0) + WebView.Margin.Top;
+
+        if (_miniTo <= _miniFrom || string.IsNullOrEmpty(_miniText))
+        {
+            HideMiniToolbar();
+            return;
+        }
+
+        var canWiki = _miniText.Length <= 80 && !_miniText.Contains('\n');
+        MiniWikiSep.Visibility = canWiki ? Visibility.Visible : Visibility.Collapsed;
+        MiniWikiBtn.Visibility = canWiki ? Visibility.Visible : Visibility.Collapsed;
+
+        MiniToolbar.Visibility = Visibility.Visible;
+        MiniToolbar.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        var barW = MiniToolbar.DesiredSize.Width > 0 ? MiniToolbar.DesiredSize.Width : 230;
+        var barH = MiniToolbar.DesiredSize.Height > 0 ? MiniToolbar.DesiredSize.Height : 36;
+
+        var hostW = RootGrid.ActualWidth;
+        var hostH = RootGrid.ActualHeight;
+
+        var left = Math.Clamp(x - barW / 2.0, 10, Math.Max(10, hostW - barW - 10));
+        var top = y - barH - 12;
+        if (top < 10)
+            top = Math.Min(y + 28, Math.Max(10, hostH - barH - 10));
+
+        Canvas.SetLeft(MiniToolbar, left);
+        Canvas.SetTop(MiniToolbar, top);
+    }
+
+    public void HideMiniToolbar()
+    {
+        if (MiniToolbar.Visibility != Visibility.Collapsed)
+            MiniToolbar.Visibility = Visibility.Collapsed;
+    }
+
+    private async void OnMiniFormatClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement fe || fe.Tag is not string kind) return;
+        var from = _miniFrom;
+        var to = _miniTo;
+        HideMiniToolbar();
+        await FormatAsync(kind, from, to);
+        await FocusAsync();
+    }
+
+    private void OnMiniWikiFlyoutOpening(object? sender, object e)
+    {
+        MiniWikiFlyout.Items.Clear();
+        if (_session is null || string.IsNullOrEmpty(_miniText)) return;
+
+        var word = _miniText;
+        var existing = _session.WikiEntries.FirstOrDefault(w =>
+            w.Names.Any(n => string.Equals(n, word, StringComparison.OrdinalIgnoreCase)));
+        if (existing is not null)
+        {
+            var openItem = new MenuFlyoutItem { Text = $"„{existing.Title}“ im Wiki öffnen" };
+            openItem.Click += (_, _) =>
+            {
+                HideMiniToolbar();
+                _session.OnEditorOpenWiki(existing.Id);
+            };
+            MiniWikiFlyout.Items.Add(openItem);
+            MiniWikiFlyout.Items.Add(new MenuFlyoutSeparator());
+        }
+
+        foreach (var kind in Enum.GetValues<WikiKind>())
+        {
+            var k = kind;
+            var item = new MenuFlyoutItem { Text = $"Als {k.Singular()} anlegen" };
+            item.Click += (_, _) =>
+            {
+                HideMiniToolbar();
+                CreateWikiEntryRequested?.Invoke(word, k);
+            };
+            MiniWikiFlyout.Items.Add(item);
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // Native WinUI 3 Context Menu
 
     private void ShowContextMenu(EditorContextMenuRequest req)
     {
@@ -315,8 +431,11 @@ public sealed partial class EditorWebView : UserControl, IEditorBridge
         return await WebView.ExecuteScriptAsync(script);
     }
 
-    public async Task LoadAsync(string text) =>
+    public async Task LoadAsync(string text)
+    {
+        HideMiniToolbar();
         await ExecAsync($"window.zadur?.load({JsonSerializer.Serialize(text)})");
+    }
 
     public async Task<string> GetTextAsync()
     {

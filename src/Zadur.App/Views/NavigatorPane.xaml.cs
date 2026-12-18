@@ -30,7 +30,7 @@ public sealed partial class NavigatorPane : UserControl
     public NavigatorPane()
     {
         InitializeComponent();
-        BuildAddMenu();
+        PopulateAddMenu(AddMenuFlyout);
     }
 
     public void BindSession(BookSession? session)
@@ -109,7 +109,7 @@ public sealed partial class NavigatorPane : UserControl
         if (_collapsedIds.Contains(ch.Id)) return;
 
         for (var i = 0; i < ch.SceneIds.Count; i++)
-            TreePanel.Children.Add(BuildSceneRow(ch, ch.SceneIds[i], i, indent + 14));
+            TreePanel.Children.Add(BuildSceneRow(ch, ch.SceneIds[i], i, indent + 12));
     }
 
     private static TextBlock SectionHeading(string text) => new()
@@ -117,23 +117,36 @@ public sealed partial class NavigatorPane : UserControl
         Text = text.ToUpperInvariant(),
         FontSize = 10.5,
         FontWeight = FontWeights.SemiBold,
-        Opacity = 0.58,
-        Margin = new Thickness(8, 12, 8, 4)
+        Opacity = 0.56,
+        Margin = new Thickness(10, 12, 8, 3)
+    };
+
+    /// <summary>Windows 11 signature 3px vertical system-accent indicator pill.</summary>
+    private static Border SelectionAccentPill(bool visible) => new()
+    {
+        Width = 3,
+        Height = 16,
+        CornerRadius = new CornerRadius(1.5),
+        VerticalAlignment = VerticalAlignment.Center,
+        Background = visible
+            ? (Brush)Application.Current.Resources["AccentFillColorDefaultBrush"]
+            : new SolidColorBrush(Microsoft.UI.Colors.Transparent)
     };
 
     private UIElement BuildPartHeader(Part part, int nodeIdx)
     {
         var collapsed = _collapsedIds.Contains(part.Id);
-        var grid = new Grid { ColumnSpacing = 6 };
+        var grid = new Grid { ColumnSpacing = 4 };
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
         var chev = new Button
         {
-            Padding = new Thickness(2),
+            Padding = new Thickness(3),
+            CornerRadius = new CornerRadius(4),
             Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent),
             BorderThickness = new Thickness(0),
-            Content = new FontIcon { Glyph = collapsed ? "\uE76C" : "\uE70D", FontSize = 10 }
+            Content = new FontIcon { Glyph = collapsed ? "\uE76C" : "\uE70D", FontSize = 10, Opacity = 0.7 }
         };
         chev.Click += (_, _) =>
         {
@@ -145,7 +158,8 @@ public sealed partial class NavigatorPane : UserControl
         {
             HorizontalAlignment = HorizontalAlignment.Stretch,
             HorizontalContentAlignment = HorizontalAlignment.Left,
-            Padding = new Thickness(4, 5, 6, 5),
+            Padding = new Thickness(6, 5, 6, 5),
+            CornerRadius = new CornerRadius(5),
             Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent),
             BorderThickness = new Thickness(0),
             Content = new TextBlock
@@ -167,7 +181,7 @@ public sealed partial class NavigatorPane : UserControl
         Grid.SetColumn(titleBtn, 1);
         grid.Children.Add(chev);
         grid.Children.Add(titleBtn);
-        grid.Margin = new Thickness(0, 8, 0, 2);
+        grid.Margin = new Thickness(2, 8, 2, 2);
         return grid;
     }
 
@@ -176,17 +190,18 @@ public sealed partial class NavigatorPane : UserControl
         var collapsed = _collapsedIds.Contains(ch.Id);
         var words = ch.SceneIds.Sum(id => _session!.SceneWordCounts.GetValueOrDefault(id));
 
-        var grid = new Grid { Margin = new Thickness(indent, 4, 0, 1), ColumnSpacing = 4 };
+        var grid = new Grid { Margin = new Thickness(indent + 2, 4, 2, 1), ColumnSpacing = 4 };
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
         var chev = new Button
         {
-            Padding = new Thickness(2),
+            Padding = new Thickness(3),
+            CornerRadius = new CornerRadius(4),
             Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent),
             BorderThickness = new Thickness(0),
-            Content = new FontIcon { Glyph = collapsed ? "\uE76C" : "\uE70D", FontSize = 10 }
+            Content = new FontIcon { Glyph = collapsed ? "\uE76C" : "\uE70D", FontSize = 10, Opacity = 0.65 }
         };
         chev.Click += (_, _) =>
         {
@@ -200,6 +215,7 @@ public sealed partial class NavigatorPane : UserControl
             HorizontalAlignment = HorizontalAlignment.Stretch,
             HorizontalContentAlignment = HorizontalAlignment.Left,
             Padding = new Thickness(4, 4, 4, 4),
+            CornerRadius = new CornerRadius(5),
             Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent),
             BorderThickness = new Thickness(0),
             Content = new TextBlock
@@ -221,7 +237,7 @@ public sealed partial class NavigatorPane : UserControl
         {
             Text = words > 0 ? words.ToString("N0") : "",
             FontSize = 11,
-            Opacity = 0.55,
+            Opacity = 0.52,
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(0, 0, 6, 0)
         };
@@ -249,15 +265,18 @@ public sealed partial class NavigatorPane : UserControl
             _ => "StatusDraftBrush"
         };
 
-        var rowGrid = new Grid { ColumnSpacing = 8 };
-        rowGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        var rowGrid = new Grid { ColumnSpacing = 7 };
+        rowGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto }); // Windows 11 active accent pill
+        rowGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto }); // Status dot
         rowGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         rowGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
+        var pill = SelectionAccentPill(isSelected);
+
         var dot = new Ellipse
         {
-            Width = 7,
-            Height = 7,
+            Width = 6.5,
+            Height = 6.5,
             Fill = (Brush)Application.Current.Resources[statusBrushKey],
             VerticalAlignment = VerticalAlignment.Center
         };
@@ -275,12 +294,14 @@ public sealed partial class NavigatorPane : UserControl
         {
             Text = words > 0 ? words.ToString("N0") : "",
             FontSize = 11,
-            Opacity = 0.55,
+            Opacity = isSelected ? 0.72 : 0.52,
             VerticalAlignment = VerticalAlignment.Center
         };
 
-        Grid.SetColumn(titleText, 1);
-        Grid.SetColumn(countText, 2);
+        Grid.SetColumn(dot, 1);
+        Grid.SetColumn(titleText, 2);
+        Grid.SetColumn(countText, 3);
+        rowGrid.Children.Add(pill);
         rowGrid.Children.Add(dot);
         rowGrid.Children.Add(titleText);
         rowGrid.Children.Add(countText);
@@ -290,8 +311,8 @@ public sealed partial class NavigatorPane : UserControl
             HorizontalAlignment = HorizontalAlignment.Stretch,
             HorizontalContentAlignment = HorizontalAlignment.Stretch,
             Margin = new Thickness(indent, 1, 2, 1),
-            Padding = new Thickness(8, 5, 8, 5),
-            CornerRadius = new CornerRadius(5),
+            Padding = new Thickness(4, 6, 8, 6),
+            CornerRadius = new CornerRadius(6),
             BorderThickness = new Thickness(0),
             Background = isSelected
                 ? (Brush)Application.Current.Resources["SubtleFillColorSecondaryBrush"]
@@ -299,7 +320,6 @@ public sealed partial class NavigatorPane : UserControl
             Content = rowGrid
         };
 
-        // Fact tooltip
         if (scene is not null && scene.FactList.Count > 0)
         {
             var tip = string.Join("\n", scene.FactList.Select(f => $"{f.Key}: {f.Value}"));
@@ -325,33 +345,39 @@ public sealed partial class NavigatorPane : UserControl
         var isSelected = _session!.SelectedSceneId == page.SceneId;
         var title = _session.SceneTitles.GetValueOrDefault(page.SceneId, page.PageKind.Label());
 
+        var rowGrid = new Grid { ColumnSpacing = 7 };
+        rowGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        rowGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        rowGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
+        var pill = SelectionAccentPill(isSelected);
+        var ico = new FontIcon { Glyph = "\uE8A5", FontSize = 12, Opacity = 0.72, VerticalAlignment = VerticalAlignment.Center };
+        var lbl = new TextBlock
+        {
+            Text = string.IsNullOrWhiteSpace(title) ? page.PageKind.Label() : title,
+            FontSize = 13,
+            FontWeight = isSelected ? FontWeights.SemiBold : FontWeights.Normal,
+            TextTrimming = TextTrimming.CharacterEllipsis,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        Grid.SetColumn(ico, 1);
+        Grid.SetColumn(lbl, 2);
+        rowGrid.Children.Add(pill);
+        rowGrid.Children.Add(ico);
+        rowGrid.Children.Add(lbl);
+
         var btn = new Button
         {
             HorizontalAlignment = HorizontalAlignment.Stretch,
-            HorizontalContentAlignment = HorizontalAlignment.Left,
-            Margin = new Thickness(10, 1, 2, 1),
-            Padding = new Thickness(8, 5, 8, 5),
-            CornerRadius = new CornerRadius(5),
+            HorizontalContentAlignment = HorizontalAlignment.Stretch,
+            Margin = new Thickness(8, 1, 2, 1),
+            Padding = new Thickness(4, 6, 8, 6),
+            CornerRadius = new CornerRadius(6),
             BorderThickness = new Thickness(0),
             Background = isSelected
                 ? (Brush)Application.Current.Resources["SubtleFillColorSecondaryBrush"]
                 : new SolidColorBrush(Microsoft.UI.Colors.Transparent),
-            Content = new StackPanel
-            {
-                Orientation = Orientation.Horizontal,
-                Spacing = 8,
-                Children =
-                {
-                    new FontIcon { Glyph = "\uE8A5", FontSize = 12, Opacity = 0.7 },
-                    new TextBlock
-                    {
-                        Text = string.IsNullOrWhiteSpace(title) ? page.PageKind.Label() : title,
-                        FontSize = 13,
-                        FontWeight = isSelected ? FontWeights.SemiBold : FontWeights.Normal,
-                        TextTrimming = TextTrimming.CharacterEllipsis
-                    }
-                }
-            }
+            Content = rowGrid
         };
 
         btn.Click += async (_, _) =>
@@ -378,19 +404,29 @@ public sealed partial class NavigatorPane : UserControl
 
     private UIElement BuildUnplacedRow(string sceneId)
     {
-        var title = _session!.SceneTitles.GetValueOrDefault(sceneId, sceneId);
+        var isSelected = _session!.SelectedSceneId == sceneId;
+        var title = _session.SceneTitles.GetValueOrDefault(sceneId, sceneId);
+
+        var rowGrid = new Grid { ColumnSpacing = 7 };
+        rowGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        rowGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        rowGrid.Children.Add(SelectionAccentPill(isSelected));
+        var lbl = new TextBlock { Text = title, FontSize = 12.5, Opacity = 0.82, VerticalAlignment = VerticalAlignment.Center };
+        Grid.SetColumn(lbl, 1);
+        rowGrid.Children.Add(lbl);
+
         var btn = new Button
         {
             HorizontalAlignment = HorizontalAlignment.Stretch,
-            HorizontalContentAlignment = HorizontalAlignment.Left,
-            Margin = new Thickness(10, 1, 2, 1),
-            Padding = new Thickness(8, 5, 8, 5),
-            CornerRadius = new CornerRadius(5),
+            HorizontalContentAlignment = HorizontalAlignment.Stretch,
+            Margin = new Thickness(8, 1, 2, 1),
+            Padding = new Thickness(4, 5, 8, 5),
+            CornerRadius = new CornerRadius(6),
             BorderThickness = new Thickness(0),
-            Background = _session.SelectedSceneId == sceneId
+            Background = isSelected
                 ? (Brush)Application.Current.Resources["SubtleFillColorSecondaryBrush"]
                 : new SolidColorBrush(Microsoft.UI.Colors.Transparent),
-            Content = new TextBlock { Text = title, FontSize = 12.5, Opacity = 0.8 }
+            Content = rowGrid
         };
         btn.Click += async (_, _) =>
         {
@@ -592,60 +628,69 @@ public sealed partial class NavigatorPane : UserControl
         flyout.ShowAt(anchor);
     }
 
-    private void BuildAddMenu()
+    public void PopulateAddMenu(MenuFlyout flyout)
     {
-        AddMenuFlyout.Items.Clear();
+        flyout.Items.Clear();
 
-        var newScene = new MenuFlyoutItem { Text = "Neue Szene" };
-        newScene.Click += async (_, _) =>
-        {
-            if (_session is null) return;
-            var ch = _session.Book.Manifest.Chapters.FirstOrDefault(c => _session.SelectedSceneId is not null && c.SceneIds.Contains(_session.SelectedSceneId))
-                     ?? _session.Book.Manifest.Chapters.LastOrDefault();
-            if (ch is not null)
-                await _session.AddSceneAsync(ch.Id, _session.SelectedSceneId);
-        };
-        AddMenuFlyout.Items.Add(newScene);
+        var newScene = new MenuFlyoutItem { Text = "Neue Szene", Icon = new FontIcon { Glyph = "\uE8A5" } };
+        newScene.Click += async (_, _) => await AddSceneAsync();
+        flyout.Items.Add(newScene);
 
-        var newChapter = new MenuFlyoutItem { Text = "Neues Kapitel …" };
-        newChapter.Click += async (_, _) =>
-        {
-            if (_session is null) return;
-            var title = await WindowHelper.PromptTextAsync(XamlRoot, "Neues Kapitel", "Titel des neuen Kapitels:", $"Kapitel {_session.Book.Manifest.Chapters.Count + 1}", primaryText: "Anlegen");
-            if (title is not null)
-                await _session.AddChapterAsync(title.Trim());
-        };
-        AddMenuFlyout.Items.Add(newChapter);
+        var newChapter = new MenuFlyoutItem { Text = "Neues Kapitel …", Icon = new FontIcon { Glyph = "\uE8F1" } };
+        newChapter.Click += async (_, _) => await AddChapterPromptAsync();
+        flyout.Items.Add(newChapter);
 
-        var newPart = new MenuFlyoutItem { Text = "Neuer Teil …" };
-        newPart.Click += async (_, _) =>
-        {
-            if (_session is null) return;
-            var existingParts = _session.Book.Manifest.Structure.Count(n => n.Part is not null);
-            var title = await WindowHelper.PromptTextAsync(XamlRoot, "Neuer Teil", "Titel des neuen Teils:", $"Teil {existingParts + 1}", primaryText: "Anlegen");
-            if (title is null) return;
-            var sceneId = _session.Book.Manifest.NewSceneId(_session.Book.UnplacedSceneIds());
-            Directory.CreateDirectory(System.IO.Path.Combine(_session.Book.DirectoryPath, SceneFile.Folder));
-            File.WriteAllBytes(_session.Book.GetScenePath(sceneId), []);
-            var ch = new Chapter(_session.Book.Manifest.NewChapterId(), "Kapitel 1", [sceneId]);
-            var part = new Part(ZadurId.Make("p", _session.Book.Manifest.AllIds()), title.Trim(), [ch]);
-            _session.UpdateManifest(m => m.Structure.Add(StructureNode.FromPart(part)));
-            Rebuild();
-            TargetSelected?.Invoke(new InspectorTarget(InspectorTargetKind.Part, part.Id));
-        };
-        AddMenuFlyout.Items.Add(newPart);
+        var newPart = new MenuFlyoutItem { Text = "Neuer Teil …", Icon = new FontIcon { Glyph = "\uE82D" } };
+        newPart.Click += async (_, _) => await AddPartPromptAsync();
+        flyout.Items.Add(newPart);
 
-        AddMenuFlyout.Items.Add(new MenuFlyoutSeparator());
+        flyout.Items.Add(new MenuFlyoutSeparator());
 
-        var pageSub = new MenuFlyoutSubItem { Text = "Buchseite hinzufügen" };
+        var pageSub = new MenuFlyoutSubItem { Text = "Buchseite hinzufügen", Icon = new FontIcon { Glyph = "\uE7C3" } };
         foreach (var kind in Enum.GetValues<PageKind>())
         {
             var k = kind;
             var item = new MenuFlyoutItem { Text = k.Label() };
-            item.Click += async (_, _) => await _session!.AddPageAsync(k);
+            item.Click += async (_, _) =>
+            {
+                if (_session is not null) await _session.AddPageAsync(k);
+            };
             pageSub.Items.Add(item);
         }
-        AddMenuFlyout.Items.Add(pageSub);
+        flyout.Items.Add(pageSub);
+    }
+
+    public async Task AddSceneAsync()
+    {
+        if (_session is null) return;
+        var ch = _session.Book.Manifest.Chapters.FirstOrDefault(c => _session.SelectedSceneId is not null && c.SceneIds.Contains(_session.SelectedSceneId))
+                 ?? _session.Book.Manifest.Chapters.LastOrDefault();
+        if (ch is not null)
+            await _session.AddSceneAsync(ch.Id, _session.SelectedSceneId);
+    }
+
+    public async Task AddChapterPromptAsync()
+    {
+        if (_session is null || XamlRoot is null) return;
+        var title = await WindowHelper.PromptTextAsync(XamlRoot, "Neues Kapitel", "Titel des neuen Kapitels:", $"Kapitel {_session.Book.Manifest.Chapters.Count + 1}", primaryText: "Anlegen");
+        if (title is not null)
+            await _session.AddChapterAsync(title.Trim());
+    }
+
+    public async Task AddPartPromptAsync()
+    {
+        if (_session is null || XamlRoot is null) return;
+        var existingParts = _session.Book.Manifest.Structure.Count(n => n.Part is not null);
+        var title = await WindowHelper.PromptTextAsync(XamlRoot, "Neuer Teil", "Titel des neuen Teils:", $"Teil {existingParts + 1}", primaryText: "Anlegen");
+        if (title is null) return;
+        var sceneId = _session.Book.Manifest.NewSceneId(_session.Book.UnplacedSceneIds());
+        Directory.CreateDirectory(System.IO.Path.Combine(_session.Book.DirectoryPath, SceneFile.Folder));
+        File.WriteAllBytes(_session.Book.GetScenePath(sceneId), []);
+        var ch = new Chapter(_session.Book.Manifest.NewChapterId(), "Kapitel 1", [sceneId]);
+        var part = new Part(ZadurId.Make("p", _session.Book.Manifest.AllIds()), title.Trim(), [ch]);
+        _session.UpdateManifest(m => m.Structure.Add(StructureNode.FromPart(part)));
+        Rebuild();
+        TargetSelected?.Invoke(new InspectorTarget(InspectorTargetKind.Part, part.Id));
     }
 
     private void OnBookHeaderClick(object sender, RoutedEventArgs e) =>

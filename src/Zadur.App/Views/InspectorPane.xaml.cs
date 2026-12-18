@@ -22,6 +22,9 @@ public sealed partial class InspectorPane : UserControl
     private string _notesFilter = "all"; // all | comments | todos | scene
     private string? _selectedFeedbackId;
 
+    public int ActiveTabIndex => _activeTab;
+
+    public event Action? CloseRequested;
     public event Action? OpenBackupsRequested;
     public event Action? OpenServerRequested;
     public event Action<string?>? ExportProofRequested;
@@ -52,10 +55,19 @@ public sealed partial class InspectorPane : UserControl
     public void SelectTab(int index)
     {
         _activeTab = index;
-        TabDetails.IsChecked = index == 0;
-        TabHistory.IsChecked = index == 1;
-        TabNotes.IsChecked = index == 2;
-        TabFeedback.IsChecked = index == 3;
+        (HeaderIcon.Glyph, HeaderTitle.Text) = index switch
+        {
+            1 => ("\uE81C", "Szenen-Verlauf"),
+            2 => ("\uE90A", "Notizen & TODOs"),
+            3 => ("\uE8BD", "Feedback-Postfach"),
+            _ => ("\uE946", _target.Kind switch
+            {
+                InspectorTargetKind.Book => "Buchdetails",
+                InspectorTargetKind.Chapter => "Kapiteldetails",
+                InspectorTargetKind.Part => "Teildetails",
+                _ => "Szenendetails"
+            })
+        };
 
         DetailsScroll.Visibility = index == 0 ? Visibility.Visible : Visibility.Collapsed;
         HistoryScroll.Visibility = index == 1 ? Visibility.Visible : Visibility.Collapsed;
@@ -1124,11 +1136,7 @@ public sealed partial class InspectorPane : UserControl
         }
     }
 
-    private void OnTabClick(object sender, RoutedEventArgs e)
-    {
-        if (sender is ToggleButton tb && int.TryParse(tb.Tag?.ToString(), out var idx))
-            SelectTab(idx);
-    }
+    private void OnCloseClick(object sender, RoutedEventArgs e) => CloseRequested?.Invoke();
 
     private static TextBlock Muted(string text) => new()
     {

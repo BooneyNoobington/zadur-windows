@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Microsoft.UI;
+using Microsoft.UI.Composition.SystemBackdrops;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -20,11 +21,11 @@ public static class WindowHelper
         window.Title = title;
         try
         {
-            window.SystemBackdrop = new MicaBackdrop();
+            window.SystemBackdrop = new MicaBackdrop { Kind = MicaKind.BaseAlt };
         }
         catch
         {
-            // Fallback gracefully on Windows 10 where Mica is unavailable
+            try { window.SystemBackdrop = new MicaBackdrop(); } catch { }
         }
 
         if (extendTitleBar)
@@ -33,6 +34,16 @@ public static class WindowHelper
         var hwnd = GetHwnd(window);
         var windowId = Win32Interop.GetWindowIdFromWindow(hwnd);
         var appWindow = AppWindow.GetFromWindowId(windowId);
+
+        if (extendTitleBar)
+        {
+            try
+            {
+                appWindow.TitleBar.ButtonBackgroundColor = Colors.Transparent;
+                appWindow.TitleBar.ButtonInactiveBackgroundColor = Colors.Transparent;
+            }
+            catch { /* ignore on older Windows */ }
+        }
 
         var iconPath = Path.Combine(AppContext.BaseDirectory, "Assets", "Zadur.ico");
         if (File.Exists(iconPath))

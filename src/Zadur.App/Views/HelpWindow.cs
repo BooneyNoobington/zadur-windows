@@ -6,7 +6,7 @@ using Zadur.App.Services;
 
 namespace Zadur.App.Views;
 
-public sealed class HelpWindow : Window
+public sealed class HelpPanel : UserControl
 {
     private readonly TextBox _searchBox;
     private readonly StackPanel _navPanel;
@@ -14,24 +14,21 @@ public sealed class HelpWindow : Window
     private readonly TextBlock _topicBody;
     private string _selectedId = HelpContent.Topics[0].Id;
 
-    public HelpWindow()
+    public HelpPanel()
     {
-        WindowHelper.ConfigureWindow(this, "Zadur-Hilfe", 900, 640);
-
         var root = new Grid();
-        root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(260) });
+        root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(256) });
         root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
         var leftGrid = new Grid
         {
-            Background = (Brush)Application.Current.Resources["ZadurSubtlePanelBrush"],
-            BorderBrush = (Brush)Application.Current.Resources["CardStrokeColorDefaultBrush"],
+            BorderBrush = (Brush)Application.Current.Resources["DividerStrokeColorDefaultBrush"],
             BorderThickness = new Thickness(0, 0, 1, 0)
         };
         leftGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         leftGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
 
-        _searchBox = new TextBox { PlaceholderText = "Hilfe durchsuchen …", Margin = new Thickness(10) };
+        _searchBox = new TextBox { PlaceholderText = "Hilfe durchsuchen …", Margin = new Thickness(12, 12, 12, 8) };
         _searchBox.TextChanged += (_, _) => RebuildList();
         leftGrid.Children.Add(_searchBox);
 
@@ -40,7 +37,7 @@ public sealed class HelpWindow : Window
         Grid.SetRow(leftScroll, 1);
         leftGrid.Children.Add(leftScroll);
 
-        var rightPanel = new StackPanel { Padding = new Thickness(28, 22, 28, 28), Spacing = 14, MaxWidth = 680, HorizontalAlignment = HorizontalAlignment.Left };
+        var rightPanel = new StackPanel { Padding = new Thickness(28, 22, 28, 28), Spacing = 14, MaxWidth = 700, HorizontalAlignment = HorizontalAlignment.Left };
         _topicTitle = new TextBlock { FontSize = 22, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap };
         _topicBody = new TextBlock { FontSize = 14.5, LineHeight = 24, TextWrapping = TextWrapping.Wrap, IsTextSelectionEnabled = true };
         rightPanel.Children.Add(_topicTitle);
@@ -70,17 +67,33 @@ public sealed class HelpWindow : Window
         {
             var id = topic.Id;
             var sel = id == _selectedId;
+            var row = new Grid { ColumnSpacing = 8 };
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            row.Children.Add(new Border
+            {
+                Width = 3,
+                Height = 16,
+                CornerRadius = new CornerRadius(1.5),
+                Background = sel
+                    ? (Brush)Application.Current.Resources["AccentFillColorDefaultBrush"]
+                    : new SolidColorBrush(Microsoft.UI.Colors.Transparent)
+            });
+            var tb = new TextBlock { Text = topic.Title, FontWeight = sel ? FontWeights.SemiBold : FontWeights.Normal };
+            Grid.SetColumn(tb, 1);
+            row.Children.Add(tb);
+
             var btn = new Button
             {
                 HorizontalAlignment = HorizontalAlignment.Stretch,
-                HorizontalContentAlignment = HorizontalAlignment.Left,
-                Padding = new Thickness(10, 7, 10, 7),
-                CornerRadius = new CornerRadius(5),
+                HorizontalContentAlignment = HorizontalAlignment.Stretch,
+                Padding = new Thickness(6, 7, 10, 7),
+                CornerRadius = new CornerRadius(6),
                 BorderThickness = new Thickness(0),
                 Background = sel
                     ? (Brush)Application.Current.Resources["SubtleFillColorSecondaryBrush"]
                     : new SolidColorBrush(Microsoft.UI.Colors.Transparent),
-                Content = new TextBlock { Text = topic.Title, FontWeight = sel ? FontWeights.SemiBold : FontWeights.Normal }
+                Content = row
             };
             btn.Click += (_, _) => ShowTopic(id);
             _navPanel.Children.Add(btn);
@@ -97,5 +110,14 @@ public sealed class HelpWindow : Window
             ? new FontFamily("Cascadia Mono, Consolas, monospace")
             : new FontFamily("Segoe UI Variable, Segoe UI, sans-serif");
         RebuildList();
+    }
+}
+
+public sealed class HelpWindow : Window
+{
+    public HelpWindow()
+    {
+        WindowHelper.ConfigureWindow(this, "Zadur-Hilfe", 900, 640);
+        Content = new HelpPanel();
     }
 }

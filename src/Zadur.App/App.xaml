@@ -8,7 +8,7 @@
                 <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
             </ResourceDictionary.MergedDictionaries>
 
-            <!-- Zadur warm literary palette -->
+            <!-- Editorial brand colors (used sparingly for book covers, branches & editorial markers) -->
             <Color x:Key="ZadurAccentColor">#A70E0E</Color>
             <Color x:Key="ZadurWarmAmberColor">#9A5B2A</Color>
             <Color x:Key="ZadurExperimentColor">#7C3AED</Color>
@@ -30,22 +30,29 @@
             <SolidColorBrush x:Key="DiffDeleteBackground" Color="#26EF4444" />
             <SolidColorBrush x:Key="DiffDeleteForeground" Color="#B91C1C" />
 
+            <!-- Fluent 2 Windows 11 Layering Tokens (card-on-MicaAlt depth hierarchy) -->
             <ResourceDictionary.ThemeDictionaries>
                 <ResourceDictionary x:Key="Light">
                     <SolidColorBrush x:Key="ZadurShelfWoodBrush" Color="#D8C8B4" />
-                    <SolidColorBrush x:Key="ZadurCardBorderBrush" Color="#1F000000" />
-                    <SolidColorBrush x:Key="ZadurSubtlePanelBrush" Color="#F8F5F0" />
-                    <SolidColorBrush x:Key="ZadurEditorSurfaceBrush" Color="#FAF7F2" />
-                    <SolidColorBrush x:Key="ZadurToastBackground" Color="#FFFDF9" />
-                    <SolidColorBrush x:Key="ZadurToastBorder" Color="#339A5B2A" />
+                    <SolidColorBrush x:Key="ZadurCardBorderBrush" Color="#18000000" />
+                    <SolidColorBrush x:Key="ZadurSubtlePanelBrush" Color="#00FFFFFF" />
+                    <SolidColorBrush x:Key="ZadurRibbonSurfaceBrush" Color="#D8FFFFFF" />
+                    <SolidColorBrush x:Key="ZadurTaskPaneSurfaceBrush" Color="#F2FAF9F7" />
+                    <SolidColorBrush x:Key="ZadurEditorSurfaceBrush" Color="#FBFAF7" />
+                    <SolidColorBrush x:Key="ZadurMiniBarSurfaceBrush" Color="#F6FFFFFF" />
+                    <SolidColorBrush x:Key="ZadurToastBackground" Color="#F8FFFFFF" />
+                    <SolidColorBrush x:Key="ZadurToastBorder" Color="#22000000" />
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="Dark">
                     <SolidColorBrush x:Key="ZadurShelfWoodBrush" Color="#3D352D" />
-                    <SolidColorBrush x:Key="ZadurCardBorderBrush" Color="#29FFFFFF" />
-                    <SolidColorBrush x:Key="ZadurSubtlePanelBrush" Color="#201E1B" />
-                    <SolidColorBrush x:Key="ZadurEditorSurfaceBrush" Color="#1C1A17" />
-                    <SolidColorBrush x:Key="ZadurToastBackground" Color="#2B2723" />
-                    <SolidColorBrush x:Key="ZadurToastBorder" Color="#55C08552" />
+                    <SolidColorBrush x:Key="ZadurCardBorderBrush" Color="#24FFFFFF" />
+                    <SolidColorBrush x:Key="ZadurSubtlePanelBrush" Color="#00000000" />
+                    <SolidColorBrush x:Key="ZadurRibbonSurfaceBrush" Color="#CC2B2A28" />
+                    <SolidColorBrush x:Key="ZadurTaskPaneSurfaceBrush" Color="#EE242321" />
+                    <SolidColorBrush x:Key="ZadurEditorSurfaceBrush" Color="#1C1B19" />
+                    <SolidColorBrush x:Key="ZadurMiniBarSurfaceBrush" Color="#F62F2E2C" />
+                    <SolidColorBrush x:Key="ZadurToastBackground" Color="#F22B2926" />
+                    <SolidColorBrush x:Key="ZadurToastBorder" Color="#28FFFFFF" />
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
         </ResourceDictionary>

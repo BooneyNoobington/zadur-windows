@@ -11,18 +11,19 @@ using Zadur.Core.Model;
 
 namespace Zadur.App.Views;
 
-public sealed class SpellingWindow : Window
+public sealed class SpellingPanel : UserControl, IDisposable
 {
     private readonly BookSession _session;
+    private readonly Action? _onJumpToManuscript;
     private readonly StackPanel _listPanel;
     private readonly StackPanel _detailPanel;
     private readonly TextBlock _statusText;
     private string? _selectedWord;
 
-    public SpellingWindow(BookSession session)
+    public SpellingPanel(BookSession session, Action? onJumpToManuscript = null)
     {
         _session = session;
-        WindowHelper.ConfigureWindow(this, $"Rechtschreibung – {session.Book.Manifest.Title}", 920, 660);
+        _onJumpToManuscript = onJumpToManuscript;
 
         var root = new Grid();
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -30,9 +31,8 @@ public sealed class SpellingWindow : Window
 
         var header = new Border
         {
-            Padding = new Thickness(16, 10, 16, 10),
-            Background = (Brush)Application.Current.Resources["CardBackgroundFillColorDefaultBrush"],
-            BorderBrush = (Brush)Application.Current.Resources["CardStrokeColorDefaultBrush"],
+            Padding = new Thickness(20, 11, 20, 11),
+            BorderBrush = (Brush)Application.Current.Resources["DividerStrokeColorDefaultBrush"],
             BorderThickness = new Thickness(0, 0, 0, 1)
         };
         var hGrid = new Grid();
@@ -54,14 +54,13 @@ public sealed class SpellingWindow : Window
         root.Children.Add(header);
 
         var body = new Grid();
-        body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(280) });
+        body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(270) });
         body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
         _listPanel = new StackPanel { Padding = new Thickness(8, 8, 8, 16), Spacing = 2 };
         var leftBorder = new Border
         {
-            Background = (Brush)Application.Current.Resources["ZadurSubtlePanelBrush"],
-            BorderBrush = (Brush)Application.Current.Resources["CardStrokeColorDefaultBrush"],
+            BorderBrush = (Brush)Application.Current.Resources["DividerStrokeColorDefaultBrush"],
             BorderThickness = new Thickness(0, 0, 1, 0),
             Child = new ScrollViewer { Content = _listPanel }
         };
@@ -78,9 +77,10 @@ public sealed class SpellingWindow : Window
         Content = root;
 
         _session.PropertyChanged += OnSessionChanged;
-        Closed += (_, _) => _session.PropertyChanged -= OnSessionChanged;
         _ = RunReviewAsync();
     }
+
+    public void Dispose() => _session.PropertyChanged -= OnSessionChanged;
 
     private void OnSessionChanged(object? sender, PropertyChangedEventArgs e)
     {
@@ -140,11 +140,22 @@ public sealed class SpellingWindow : Window
         {
             var w = issue.Word;
             var selected = w == _selectedWord;
-            var row = new Grid();
+            var row = new Grid { ColumnSpacing = 8 };
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
-            row.Children.Add(new TextBlock
+            row.Children.Add(new Border
+            {
+                Width = 3,
+                Height = 16,
+                CornerRadius = new CornerRadius(1.5),
+                Background = selected
+                    ? (Brush)Application.Current.Resources["AccentFillColorDefaultBrush"]
+                    : new SolidColorBrush(Microsoft.UI.Colors.Transparent)
+            });
+
+            var wordTb = new TextBlock
             {
                 Text = issue.Word,
                 FontWeight = selected ? FontWeights.SemiBold : FontWeights.Normal,
@@ -152,17 +163,20 @@ public sealed class SpellingWindow : Window
                     ? new SolidColorBrush(Color.FromArgb(255, 29, 78, 216))
                     : null,
                 TextTrimming = TextTrimming.CharacterEllipsis
-            });
+            };
+            Grid.SetColumn(wordTb, 1);
+            row.Children.Add(wordTb);
+
             var cnt = new TextBlock { Text = $"{issue.Occurrences.Count}×", FontSize = 11.5, Opacity = 0.65 };
-            Grid.SetColumn(cnt, 1);
+            Grid.SetColumn(cnt, 2);
             row.Children.Add(cnt);
 
             var btn = new Button
             {
                 HorizontalAlignment = HorizontalAlignment.Stretch,
                 HorizontalContentAlignment = HorizontalAlignment.Stretch,
-                Padding = new Thickness(10, 6, 10, 6),
-                CornerRadius = new CornerRadius(5),
+                Padding = new Thickness(6, 6, 10, 6),
+                CornerRadius = new CornerRadius(6),
                 BorderThickness = new Thickness(0),
                 Background = selected
                     ? (Brush)Application.Current.Resources["SubtleFillColorSecondaryBrush"]
@@ -188,7 +202,6 @@ public sealed class SpellingWindow : Window
             Opacity = 0.72
         });
 
-        // Suggestions
         var guesses = issue.Suggestion is not null
             ? new List<string> { issue.Suggestion }
             : _session.SpellChecker.Guesses(issue.Word, max: 6);
@@ -207,7 +220,6 @@ public sealed class SpellingWindow : Window
             _detailPanel.Children.Add(wrap);
         }
 
-        // Custom replace
         var customRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         var customBox = new TextBox { PlaceholderText = "Eigene Schreibweise …", Width = 220 };
         var customBtn = new Button { Content = "Überall ersetzen" };
@@ -220,7 +232,6 @@ public sealed class SpellingWindow : Window
         customRow.Children.Add(customBtn);
         _detailPanel.Children.Add(customRow);
 
-        // Allow / Ignore / Learn actions
         var actionRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         var allowBtn = new Button { Content = "Für dieses Buch erlauben" };
         allowBtn.Click += (_, _) => _session.AllowWord(issue.Word);
@@ -236,7 +247,6 @@ public sealed class SpellingWindow : Window
         actionRow.Children.Add(learnBtn);
         _detailPanel.Children.Add(actionRow);
 
-        // Occurrences with highlighted excerpts
         _detailPanel.Children.Add(new TextBlock { Text = "Fundstellen", FontWeight = FontWeights.SemiBold, FontSize = 13, Margin = new Thickness(0, 6, 0, 0) });
 
         var redBrush = new SolidColorBrush(Color.FromArgb(255, 185, 28, 28));
@@ -261,6 +271,7 @@ public sealed class SpellingWindow : Window
                 HorizontalAlignment = HorizontalAlignment.Stretch,
                 HorizontalContentAlignment = HorizontalAlignment.Stretch,
                 Padding = new Thickness(12, 8, 12, 8),
+                CornerRadius = new CornerRadius(6),
                 Content = cardContent
             };
             btn.Click += async (_, _) =>
@@ -268,9 +279,23 @@ public sealed class SpellingWindow : Window
                 await _session.SelectSceneAsync(o.SceneId);
                 if (_session.Editor is { IsReady: true })
                     await _session.Editor.SelectAsync(o.Range.Start, o.Range.End);
-                App.MainWindowInstance?.Activate();
+                if (_onJumpToManuscript is not null) _onJumpToManuscript();
+                else App.MainWindowInstance?.Activate();
             };
             _detailPanel.Children.Add(btn);
         }
+    }
+}
+
+public sealed class SpellingWindow : Window
+{
+    private readonly SpellingPanel _panel;
+
+    public SpellingWindow(BookSession session)
+    {
+        WindowHelper.ConfigureWindow(this, $"Rechtschreibung – {session.Book.Manifest.Title}", 920, 660);
+        _panel = new SpellingPanel(session);
+        Content = _panel;
+        Closed += (_, _) => _panel.Dispose();
     }
 }

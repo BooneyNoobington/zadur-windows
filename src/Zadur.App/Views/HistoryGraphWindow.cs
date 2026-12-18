@@ -12,7 +12,7 @@ using Zadur.Core.Git;
 
 namespace Zadur.App.Views;
 
-public sealed class HistoryGraphWindow : Window
+public sealed class HistoryGraphPanel : UserControl
 {
     private readonly BookSession _session;
     private readonly Func<string, Task> _exportProof;
@@ -29,11 +29,10 @@ public sealed class HistoryGraphWindow : Window
         Color.FromArgb(255, 190, 24, 93),   // Lane 5: Rose
     ];
 
-    public HistoryGraphWindow(BookSession session, Func<string, Task> exportProof)
+    public HistoryGraphPanel(BookSession session, Func<string, Task> exportProof)
     {
         _session = session;
         _exportProof = exportProof;
-        WindowHelper.ConfigureWindow(this, $"Verlauf – {session.Book.Manifest.Title}", 920, 680);
 
         var root = new Grid();
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -41,9 +40,8 @@ public sealed class HistoryGraphWindow : Window
 
         var header = new Border
         {
-            Padding = new Thickness(18, 12, 18, 12),
-            Background = (Brush)Application.Current.Resources["CardBackgroundFillColorDefaultBrush"],
-            BorderBrush = (Brush)Application.Current.Resources["CardStrokeColorDefaultBrush"],
+            Padding = new Thickness(20, 12, 20, 12),
+            BorderBrush = (Brush)Application.Current.Resources["DividerStrokeColorDefaultBrush"],
             BorderThickness = new Thickness(0, 0, 0, 1)
         };
         var hGrid = new Grid();
@@ -51,7 +49,7 @@ public sealed class HistoryGraphWindow : Window
         hGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
         var hStack = new StackPanel { Spacing = 2 };
-        hStack.Children.Add(new TextBlock { Text = "Grafischer Verlauf", FontSize = 18, FontWeight = FontWeights.SemiBold });
+        hStack.Children.Add(new TextBlock { Text = "Grafischer Verlauf", FontSize = 17, FontWeight = FontWeights.SemiBold });
         _summaryText = new TextBlock { FontSize = 12.5, Opacity = 0.7, Text = "Lade Verlauf …" };
         hStack.Children.Add(_summaryText);
 
@@ -64,7 +62,7 @@ public sealed class HistoryGraphWindow : Window
         header.Child = hGrid;
         root.Children.Add(header);
 
-        _rowsPanel = new StackPanel { Padding = new Thickness(12, 8, 18, 20), Spacing = 0 };
+        _rowsPanel = new StackPanel { Padding = new Thickness(16, 8, 20, 20), Spacing = 0 };
         var scroll = new ScrollViewer { Content = _rowsPanel };
         Grid.SetRow(scroll, 1);
         root.Children.Add(scroll);
@@ -94,12 +92,10 @@ public sealed class HistoryGraphWindow : Window
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
-            // Lane graph canvas
             var canvas = new Canvas { Width = canvasWidth, Height = rowHeight };
             double X(int lane) => 14.0 + lane * laneStep;
             var midY = rowHeight / 2.0;
 
-            // Passing vertical lines
             foreach (var pLane in r.Passing)
             {
                 canvas.Children.Add(new Line
@@ -111,15 +107,12 @@ public sealed class HistoryGraphWindow : Window
                 });
             }
 
-            // Incoming Bezier curves from top -> node
             foreach (var inLane in r.Incoming)
                 canvas.Children.Add(CreateCurve(X(inLane), 0, X(r.Lane), midY, BrushForLane(inLane)));
 
-            // Outgoing Bezier curves from node -> bottom
             foreach (var outLane in r.Outgoing)
                 canvas.Children.Add(CreateCurve(X(r.Lane), midY, X(outLane), rowHeight, BrushForLane(outLane)));
 
-            // Commit node dot (hollow for merge commits)
             var nodeColor = r.IsMain ? LaneColors[0] : LaneColors[Math.Max(1, r.Lane % LaneColors.Length)];
             var dot = new Ellipse
             {
@@ -137,7 +130,6 @@ public sealed class HistoryGraphWindow : Window
 
             grid.Children.Add(canvas);
 
-            // Commit details
             var info = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Spacing = 2, Padding = new Thickness(6, 4, 8, 4) };
             var topLine = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
             topLine.Children.Add(new TextBlock
@@ -176,7 +168,6 @@ public sealed class HistoryGraphWindow : Window
             Grid.SetColumn(info, 1);
             grid.Children.Add(info);
 
-            // Proof / Note menu button
             var moreBtn = new Button
             {
                 Content = "⋯",
@@ -189,7 +180,7 @@ public sealed class HistoryGraphWindow : Window
             var noteItem = new MenuFlyoutItem { Text = "Notiz hinzufügen / bearbeiten …" };
             noteItem.Click += async (_, _) =>
             {
-                var txt = await WindowHelper.PromptTextAsync(Content.XamlRoot, "Notiz zur Version", "Notiz:", r.Commit.Note ?? "");
+                var txt = await WindowHelper.PromptTextAsync(XamlRoot, "Notiz zur Version", "Notiz:", r.Commit.Note ?? "");
                 if (txt is not null)
                 {
                     await _session.AddNoteToVersionAsync(r.Commit.Hash, txt);
@@ -246,4 +237,13 @@ public sealed class HistoryGraphWindow : Window
         Background = new SolidColorBrush(Color.FromArgb(32, c.R, c.G, c.B)),
         Child = new TextBlock { Text = text, FontSize = 11, FontWeight = FontWeights.SemiBold, Foreground = new SolidColorBrush(c) }
     };
+}
+
+public sealed class HistoryGraphWindow : Window
+{
+    public HistoryGraphWindow(BookSession session, Func<string, Task> exportProof)
+    {
+        WindowHelper.ConfigureWindow(this, $"Verlauf – {session.Book.Manifest.Title}", 920, 680);
+        Content = new HistoryGraphPanel(session, exportProof);
+    }
 }

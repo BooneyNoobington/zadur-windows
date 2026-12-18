@@ -8,29 +8,31 @@ using Zadur.Core.Model;
 
 namespace Zadur.App.Views;
 
-public sealed class WikiWindow : Window
+public sealed class WikiPanel : UserControl, IDisposable
 {
     private readonly BookSession _session;
+    private readonly Func<Window?> _hostWindow;
+    private readonly Action? _onJumpToManuscript;
     private readonly TextBox _searchBox;
     private readonly StackPanel _listPanel;
     private readonly StackPanel _editorPanel;
     private string? _selectedId;
     private CancellationTokenSource? _saveCts;
 
-    public WikiWindow(BookSession session)
+    public WikiPanel(BookSession session, Func<Window?>? hostWindow = null, Action? onJumpToManuscript = null)
     {
         _session = session;
-        WindowHelper.ConfigureWindow(this, $"Wiki – {session.Book.Manifest.Title}", 980, 680);
+        _hostWindow = hostWindow ?? (() => App.MainWindowInstance);
+        _onJumpToManuscript = onJumpToManuscript;
 
         var root = new Grid();
-        root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(280) });
+        root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(276) });
         root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
         // Left pane: Search + Grouped List + Bottom bar
         var leftGrid = new Grid
         {
-            Background = (Brush)Application.Current.Resources["ZadurSubtlePanelBrush"],
-            BorderBrush = (Brush)Application.Current.Resources["CardStrokeColorDefaultBrush"],
+            BorderBrush = (Brush)Application.Current.Resources["DividerStrokeColorDefaultBrush"],
             BorderThickness = new Thickness(0, 0, 1, 0)
         };
         leftGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -40,7 +42,7 @@ public sealed class WikiWindow : Window
         _searchBox = new TextBox
         {
             PlaceholderText = "Wiki durchsuchen …",
-            Margin = new Thickness(10, 10, 10, 8)
+            Margin = new Thickness(12, 12, 12, 8)
         };
         _searchBox.TextChanged += (_, _) => RebuildList();
         leftGrid.Children.Add(_searchBox);
@@ -52,8 +54,8 @@ public sealed class WikiWindow : Window
 
         var bottomBar = new Border
         {
-            Padding = new Thickness(8, 6, 8, 6),
-            BorderBrush = (Brush)Application.Current.Resources["CardStrokeColorDefaultBrush"],
+            Padding = new Thickness(10, 8, 10, 8),
+            BorderBrush = (Brush)Application.Current.Resources["DividerStrokeColorDefaultBrush"],
             BorderThickness = new Thickness(0, 1, 0, 0)
         };
         var bottomRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
@@ -90,7 +92,7 @@ public sealed class WikiWindow : Window
         leftGrid.Children.Add(bottomBar);
 
         // Right pane: Entry editor
-        _editorPanel = new StackPanel { Padding = new Thickness(24, 18, 24, 28), Spacing = 14 };
+        _editorPanel = new StackPanel { Padding = new Thickness(24, 18, 24, 28), Spacing = 14, MaxWidth = 760, HorizontalAlignment = HorizontalAlignment.Left };
         var editorScroll = new ScrollViewer { Content = _editorPanel };
         Grid.SetColumn(editorScroll, 1);
 
@@ -99,11 +101,16 @@ public sealed class WikiWindow : Window
         Content = root;
 
         _session.WikiChanged += OnWikiChanged;
-        Closed += (_, _) => _session.WikiChanged -= OnWikiChanged;
 
         _selectedId = _session.WikiEntries.FirstOrDefault()?.Id;
         RebuildList();
         RebuildEditor();
+    }
+
+    public void Dispose()
+    {
+        _saveCts?.Cancel();
+        _session.WikiChanged -= OnWikiChanged;
     }
 
     public void SelectEntry(string entryId)
@@ -164,22 +171,38 @@ public sealed class WikiWindow : Window
             {
                 var id = entry.Id;
                 var selected = id == _selectedId;
+                var row = new Grid { ColumnSpacing = 8 };
+                row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                row.Children.Add(new Border
+                {
+                    Width = 3,
+                    Height = 16,
+                    CornerRadius = new CornerRadius(1.5),
+                    Background = selected
+                        ? (Brush)Application.Current.Resources["AccentFillColorDefaultBrush"]
+                        : new SolidColorBrush(Microsoft.UI.Colors.Transparent)
+                });
+                var tb = new TextBlock
+                {
+                    Text = entry.Title,
+                    FontWeight = selected ? FontWeights.SemiBold : FontWeights.Normal,
+                    TextTrimming = TextTrimming.CharacterEllipsis
+                };
+                Grid.SetColumn(tb, 1);
+                row.Children.Add(tb);
+
                 var btn = new Button
                 {
                     HorizontalAlignment = HorizontalAlignment.Stretch,
-                    HorizontalContentAlignment = HorizontalAlignment.Left,
-                    Padding = new Thickness(10, 6, 10, 6),
-                    CornerRadius = new CornerRadius(5),
+                    HorizontalContentAlignment = HorizontalAlignment.Stretch,
+                    Padding = new Thickness(6, 6, 10, 6),
+                    CornerRadius = new CornerRadius(6),
                     BorderThickness = new Thickness(0),
                     Background = selected
                         ? (Brush)Application.Current.Resources["SubtleFillColorSecondaryBrush"]
                         : new SolidColorBrush(Microsoft.UI.Colors.Transparent),
-                    Content = new TextBlock
-                    {
-                        Text = entry.Title,
-                        FontWeight = selected ? FontWeights.SemiBold : FontWeights.Normal,
-                        TextTrimming = TextTrimming.CharacterEllipsis
-                    }
+                    Content = row
                 };
                 btn.Click += (_, _) => SelectEntry(id);
                 _listPanel.Children.Add(btn);
@@ -202,7 +225,6 @@ public sealed class WikiWindow : Window
             return;
         }
 
-        // Top row: Title + Kind + Delete
         var topRow = new Grid { ColumnSpacing = 10 };
         topRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         topRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(140) });
@@ -232,7 +254,7 @@ public sealed class WikiWindow : Window
         var delBtn = new Button { Content = "Löschen", VerticalAlignment = VerticalAlignment.Bottom };
         delBtn.Click += async (_, _) =>
         {
-            if (await WindowHelper.ConfirmAsync(Content.XamlRoot, "Eintrag löschen?", $"„{entry.Title}“ wirklich aus dem Wiki entfernen?", "Löschen"))
+            if (await WindowHelper.ConfirmAsync(XamlRoot, "Eintrag löschen?", $"„{entry.Title}“ wirklich aus dem Wiki entfernen?", "Löschen"))
             {
                 _session.Book.Wiki.Delete(entry);
                 await _session.ReloadWikiAsync();
@@ -249,7 +271,6 @@ public sealed class WikiWindow : Window
         topRow.Children.Add(delBtn);
         _editorPanel.Children.Add(topRow);
 
-        // Aliases & NotMeant
         var aliasGrid = new Grid { ColumnSpacing = 12 };
         aliasGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         aliasGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -283,7 +304,6 @@ public sealed class WikiWindow : Window
         aliasGrid.Children.Add(notMeantBox);
         _editorPanel.Children.Add(aliasGrid);
 
-        // Facts list
         var factsHeader = new Grid();
         factsHeader.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         factsHeader.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -291,7 +311,7 @@ public sealed class WikiWindow : Window
         var addFact = new Button { Content = "+ Faktum", Padding = new Thickness(10, 3, 10, 3), FontSize = 12 };
         addFact.Click += async (_, _) =>
         {
-            var key = await WindowHelper.PromptTextAsync(Content.XamlRoot, "Neues Faktum", "Feldname (z. B. Beruf, Alter, Wohnort):", "", "z. B. Beruf", "Hinzufügen");
+            var key = await WindowHelper.PromptTextAsync(XamlRoot, "Neues Faktum", "Feldname (z. B. Beruf, Alter, Wohnort):", "", "z. B. Beruf", "Hinzufügen");
             if (string.IsNullOrWhiteSpace(key)) return;
             entry.Facts.Add(new Fact(key.Trim(), ""));
             SaveImmediately(entry);
@@ -348,7 +368,6 @@ public sealed class WikiWindow : Window
             }
         }
 
-        // Serif Notes editor
         var bodyBox = new TextBox
         {
             Header = "Notizen",
@@ -366,7 +385,6 @@ public sealed class WikiWindow : Window
         };
         _editorPanel.Children.Add(bodyBox);
 
-        // Appearances ("Kommt vor in")
         var appearances = _session.Book.Wiki.Appearances(
             entry,
             _session.Book.Manifest.TextIds,
@@ -398,7 +416,8 @@ public sealed class WikiWindow : Window
                 var hit = _session.Book.Wiki.FirstMention(entry, body, _session.WikiEntries);
                 if (hit is not null && _session.Editor is { IsReady: true })
                     await _session.Editor.SelectAsync(hit.Value.Start, hit.Value.Start + hit.Value.Length);
-                App.MainWindowInstance?.Activate();
+                if (_onJumpToManuscript is not null) _onJumpToManuscript();
+                else App.MainWindowInstance?.Activate();
             };
             chips.Children.Add(btn);
         }
@@ -431,7 +450,7 @@ public sealed class WikiWindow : Window
 
     private async Task CreateEntryFlowAsync(WikiKind kind)
     {
-        var name = await WindowHelper.PromptTextAsync(Content.XamlRoot, $"Neue {kind.Singular()}", "Name:", "", $"{kind.Singular()} benennen", "Anlegen");
+        var name = await WindowHelper.PromptTextAsync(XamlRoot, $"Neue {kind.Singular()}", "Name:", "", $"{kind.Singular()} benennen", "Anlegen");
         if (string.IsNullOrWhiteSpace(name)) return;
         var entry = _session.Book.Wiki.Create(name.Trim(), kind);
         await _session.ReloadWikiAsync();
@@ -440,26 +459,32 @@ public sealed class WikiWindow : Window
 
     private async Task ExportWikiAsync()
     {
-        var zip = await WindowHelper.PickSaveFileAsync(this, $"{_session.Book.Manifest.Title}-Wiki", "ZIP-Archiv", [".zip"]);
+        var win = _hostWindow();
+        if (win is null) return;
+        var zip = await WindowHelper.PickSaveFileAsync(win, $"{_session.Book.Manifest.Title}-Wiki", "ZIP-Archiv", [".zip"]);
         if (zip is null) return;
         try
         {
             _session.Book.ExportWiki(zip);
-            await WindowHelper.ShowMessageAsync(Content.XamlRoot, "Wiki exportiert", $"Das Wiki wurde exportiert nach:\n{zip}");
+            await WindowHelper.ShowMessageAsync(XamlRoot, "Wiki exportiert", $"Das Wiki wurde exportiert nach:\n{zip}");
         }
-        catch (Exception ex) { await WindowHelper.ShowMessageAsync(Content.XamlRoot, "Hinweis", ex.Message); }
+        catch (Exception ex) { await WindowHelper.ShowMessageAsync(XamlRoot, "Hinweis", ex.Message); }
     }
 
     private async Task ImportWikiZipAsync()
     {
-        var zip = await WindowHelper.PickOpenFileAsync(this, [".zip"]);
+        var win = _hostWindow();
+        if (win is null) return;
+        var zip = await WindowHelper.PickOpenFileAsync(win, [".zip"]);
         if (zip is null) return;
         await RunWikiImportAsync(zip);
     }
 
     private async Task ImportWikiFolderAsync()
     {
-        var folder = await WindowHelper.PickFolderAsync(this, "Buch- oder Wiki-Ordner wählen");
+        var win = _hostWindow();
+        if (win is null) return;
+        var folder = await WindowHelper.PickFolderAsync(win, "Buch- oder Wiki-Ordner wählen");
         if (folder is null) return;
         await RunWikiImportAsync(folder);
     }
@@ -473,10 +498,25 @@ public sealed class WikiWindow : Window
             RebuildList();
             RebuildEditor();
             await WindowHelper.ShowMessageAsync(
-                Content.XamlRoot,
+                XamlRoot,
                 "Wiki importiert",
                 $"{res.Added.Count} Einträge übernommen, {res.Skipped.Count} bereits vorhandene übersprungen.");
         }
-        catch (Exception ex) { await WindowHelper.ShowMessageAsync(Content.XamlRoot, "Hinweis", ex.Message); }
+        catch (Exception ex) { await WindowHelper.ShowMessageAsync(XamlRoot, "Hinweis", ex.Message); }
     }
+}
+
+public sealed class WikiWindow : Window
+{
+    private readonly WikiPanel _panel;
+
+    public WikiWindow(BookSession session)
+    {
+        WindowHelper.ConfigureWindow(this, $"Wiki – {session.Book.Manifest.Title}", 980, 680);
+        _panel = new WikiPanel(session, () => this);
+        Content = _panel;
+        Closed += (_, _) => _panel.Dispose();
+    }
+
+    public void SelectEntry(string entryId) => _panel.SelectEntry(entryId);
 }

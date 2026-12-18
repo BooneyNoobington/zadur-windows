@@ -87,6 +87,62 @@ function postFormat(state: EditorState) {
 }
 
 let lastCursor = "";
+let selToolbarTimer: number | undefined;
+let selToolbarVisible = false;
+
+function hideSelectionToolbar() {
+  window.clearTimeout(selToolbarTimer);
+  if (selToolbarVisible) {
+    selToolbarVisible = false;
+    post({ type: "selectionToolbar", visible: false, x: 0, y: 0, from: 0, to: 0, text: "" });
+  }
+}
+
+function scheduleSelectionToolbar(view: EditorView) {
+  window.clearTimeout(selToolbarTimer);
+  const range = view.state.selection.main;
+  if (range.empty || !view.hasFocus) {
+    hideSelectionToolbar();
+    return;
+  }
+  const selected = view.state.sliceDoc(range.from, range.to);
+  if (!selected.trim()) {
+    hideSelectionToolbar();
+    return;
+  }
+  selToolbarTimer = window.setTimeout(() => {
+    const cur = view.state.selection.main;
+    if (cur.empty || !view.hasFocus) {
+      hideSelectionToolbar();
+      return;
+    }
+    const startCoords = view.coordsAtPos(cur.from);
+    const endCoords = view.coordsAtPos(cur.to);
+    if (!startCoords) {
+      hideSelectionToolbar();
+      return;
+    }
+    const rect = view.dom.getBoundingClientRect();
+    const midX = endCoords && Math.abs(endCoords.top - startCoords.top) < 8
+      ? (startCoords.left + endCoords.right) / 2 - rect.left
+      : startCoords.left - rect.left + 40;
+    const topY = startCoords.top - rect.top;
+    if (topY < 8 || topY > rect.height - 8) {
+      hideSelectionToolbar();
+      return;
+    }
+    selToolbarVisible = true;
+    post({
+      type: "selectionToolbar",
+      visible: true,
+      x: Math.round(midX),
+      y: Math.round(topY),
+      from: cur.from,
+      to: cur.to,
+      text: view.state.sliceDoc(cur.from, cur.to).slice(0, 120),
+    });
+  }, 180);
+}
 
 /** Tells the host which wiki name and marked word the cursor is on, and what is selected, when
  *  that changes. */
@@ -109,8 +165,16 @@ function postCursor(state: EditorState) {
 }
 
 function onUpdate(update: ViewUpdate) {
-  if (update.focusChanged) post({ type: "focus", focused: update.view.hasFocus });
+  if (update.focusChanged) {
+    post({ type: "focus", focused: update.view.hasFocus });
+    if (!update.view.hasFocus) hideSelectionToolbar();
+  }
   if ((update.docChanged || update.selectionSet) && !quiet) postFormat(update.state);
+  if (update.docChanged) {
+    hideSelectionToolbar();
+  } else if (update.selectionSet && !quiet) {
+    scheduleSelectionToolbar(update.view);
+  }
   if (
     (update.docChanged ||
       update.selectionSet ||
@@ -147,8 +211,13 @@ function extensions(): Extension[] {
     wikiField.init(() => wikiState(wikiTerms)),
     wikiExtensions((id) => post({ type: "openWiki", id })),
     EditorView.domEventHandlers({
+      scroll() {
+        hideSelectionToolbar();
+        return false;
+      },
       // Tell the host what was right-clicked, so the native menu can offer wiki items.
       contextmenu(event, view) {
+        hideSelectionToolbar();
         const wikiId = (event.target as HTMLElement).closest<HTMLElement>(".zadur-wiki-term")?.dataset.wiki ?? null;
         // The selection if the click is on it, else the word under the mouse (as on a Mac:
         // a right-click elsewhere is about what's there, not about the selection).
