@@ -1,0 +1,23 @@
+<UserControl
+    x:Class="Zadur.App.Controls.EditorWebView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid x:Name="RootGrid" Background="{ThemeResource ZadurEditorSurfaceBrush}">
+        <WebView2 x:Name="WebView" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" />
+        <StackPanel
+            x:Name="FallbackPanel"
+            Visibility="Collapsed"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center"
+            Spacing="10"
+            MaxWidth="420">
+            <TextBlock Text="Editor konnte nicht geladen werden" Style="{StaticResource SubtitleTextBlockStyle}" HorizontalAlignment="Center" />
+            <TextBlock
+                x:Name="FallbackMessage"
+                Text="Bitte stelle sicher, dass die Microsoft Edge WebView2-Laufzeit installiert ist."
+                TextWrapping="Wrap"
+                TextAlignment="Center"
+                Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+        </StackPanel>
+    </Grid>
+</UserControl>

@@ -1,0 +1,10 @@
+bin/
+obj/
+.vs/
+*.user
+*.suo
+TestResults/
+src/Zadur.Editor/node_modules/
+src/Zadur.Editor/dist/
+publish/
+releases/

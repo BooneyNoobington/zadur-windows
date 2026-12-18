@@ -1,0 +1,52 @@
+<UserControl
+    x:Class="Zadur.App.Views.ComparisonOverlay"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid Background="{ThemeResource ZadurEditorSurfaceBrush}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Border
+            Padding="16,10"
+            Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+            BorderThickness="0,0,0,1">
+            <Grid ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Spacing="2">
+                    <TextBlock x:Name="HeaderTitle" FontWeight="SemiBold" FontSize="14" />
+                    <TextBlock x:Name="HeaderSummary" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                </StackPanel>
+
+                <Button
+                    Grid.Column="1"
+                    Style="{StaticResource AccentButtonStyle}"
+                    Content="Diese Fassung wiederherstellen"
+                    Click="OnRestoreClick" />
+
+                <Button
+                    Grid.Column="2"
+                    Content="Schließen"
+                    Click="OnCloseClick" />
+            </Grid>
+        </Border>
+
+        <ScrollViewer Grid.Row="1" Padding="40,28">
+            <RichTextBlock
+                x:Name="DiffTextBlock"
+                MaxWidth="720"
+                FontFamily="Sitka Text, Georgia, serif"
+                FontSize="18"
+                LineHeight="30"
+                TextWrapping="Wrap"
+                IsTextSelectionEnabled="True" />
+        </ScrollViewer>
+    </Grid>
+</UserControl>

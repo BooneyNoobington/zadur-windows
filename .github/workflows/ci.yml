@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-and-test:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Build CodeMirror 6 Editor
+        working-directory: src/Zadur.Editor
+        run: |
+          npm ci
+          npm run build
+
+      - name: Restore Solution
+        run: dotnet restore Zadur.sln -p:Platform=x64
+
+      - name: Build Core, Askpass, and Tests
+        run: dotnet build tests/Zadur.Core.Tests/Zadur.Core.Tests.csproj -c Release --no-restore
+
+      - name: Run Unit & Integration Tests
+        run: .\tests\Zadur.Core.Tests\bin\Release\net10.0\Zadur.Core.Tests.exe
+
+      - name: Build WinUI 3 App (x64)
+        run: dotnet build src/Zadur.App/Zadur.App.csproj -c Release -p:Platform=x64 --no-restore
+
+      - name: Run Headless Self-Test
+        run: |
+          $p = Start-Process -FilePath ".\src\Zadur.App\bin\x64\Release\net10.0-windows10.0.19041.0\win-x64\Zadur.exe" `
+            -ArgumentList "--selftest" -Wait -PassThru -NoNewWindow `
+            -RedirectStandardOutput "selftest.json" -RedirectStandardError "selftest.err"
+          Get-Content selftest.json
+          if ($p.ExitCode -ne 0) { Get-Content selftest.err; exit $p.ExitCode }

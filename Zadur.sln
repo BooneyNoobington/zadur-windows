@@ -1,0 +1,54 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.12.35527.113
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Zadur.Core", "src\Zadur.Core\Zadur.Core.csproj", "{B7E43A91-62C3-45A1-9A01-111111111101}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Zadur.Askpass", "src\Zadur.Askpass\Zadur.Askpass.csproj", "{B7E43A91-62C3-45A1-9A01-111111111102}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Zadur.App", "src\Zadur.App\Zadur.App.csproj", "{B7E43A91-62C3-45A1-9A01-111111111103}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Zadur.Core.Tests", "tests\Zadur.Core.Tests\Zadur.Core.Tests.csproj", "{B7E43A91-62C3-45A1-9A01-111111111104}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Debug|x64 = Debug|x64
+		Release|Any CPU = Release|Any CPU
+		Release|x64 = Release|x64
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{B7E43A91-62C3-45A1-9A01-111111111101}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B7E43A91-62C3-45A1-9A01-111111111101}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B7E43A91-62C3-45A1-9A01-111111111101}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{B7E43A91-62C3-45A1-9A01-111111111101}.Debug|x64.Build.0 = Debug|Any CPU
+		{B7E43A91-62C3-45A1-9A01-111111111101}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B7E43A91-62C3-45A1-9A01-111111111101}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B7E43A91-62C3-45A1-9A01-111111111101}.Release|x64.ActiveCfg = Release|Any CPU
+		{B7E43A91-62C3-45A1-9A01-111111111101}.Release|x64.Build.0 = Release|Any CPU
+		{B7E43A91-62C3-45A1-9A01-111111111102}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B7E43A91-62C3-45A1-9A01-111111111102}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B7E43A91-62C3-45A1-9A01-111111111102}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{B7E43A91-62C3-45A1-9A01-111111111102}.Debug|x64.Build.0 = Debug|Any CPU
+		{B7E43A91-62C3-45A1-9A01-111111111102}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B7E43A91-62C3-45A1-9A01-111111111102}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B7E43A91-62C3-45A1-9A01-111111111102}.Release|x64.ActiveCfg = Release|Any CPU
+		{B7E43A91-62C3-45A1-9A01-111111111102}.Release|x64.Build.0 = Release|Any CPU
+		{B7E43A91-62C3-45A1-9A01-111111111103}.Debug|Any CPU.ActiveCfg = Debug|x64
+		{B7E43A91-62C3-45A1-9A01-111111111103}.Debug|Any CPU.Build.0 = Debug|x64
+		{B7E43A91-62C3-45A1-9A01-111111111103}.Debug|x64.ActiveCfg = Debug|x64
+		{B7E43A91-62C3-45A1-9A01-111111111103}.Debug|x64.Build.0 = Debug|x64
+		{B7E43A91-62C3-45A1-9A01-111111111103}.Release|Any CPU.ActiveCfg = Release|x64
+		{B7E43A91-62C3-45A1-9A01-111111111103}.Release|Any CPU.Build.0 = Release|x64
+		{B7E43A91-62C3-45A1-9A01-111111111103}.Release|x64.ActiveCfg = Release|x64
+		{B7E43A91-62C3-45A1-9A01-111111111103}.Release|x64.Build.0 = Release|x64
+		{B7E43A91-62C3-45A1-9A01-111111111104}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B7E43A91-62C3-45A1-9A01-111111111104}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B7E43A91-62C3-45A1-9A01-111111111104}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{B7E43A91-62C3-45A1-9A01-111111111104}.Debug|x64.Build.0 = Debug|Any CPU
+		{B7E43A91-62C3-45A1-9A01-111111111104}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B7E43A91-62C3-45A1-9A01-111111111104}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B7E43A91-62C3-45A1-9A01-111111111104}.Release|x64.ActiveCfg = Release|Any CPU
+		{B7E43A91-62C3-45A1-9A01-111111111104}.Release|x64.Build.0 = Release|Any CPU
+	EndGlobalSection
+EndGlobal

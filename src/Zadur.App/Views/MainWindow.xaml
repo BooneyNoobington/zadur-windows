@@ -1,0 +1,238 @@
+<Window
+    x:Class="Zadur.App.Views.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:views="using:Zadur.App.Views">
+    <Grid x:Name="RootGrid">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Custom Mica Windows 11 Title Bar -->
+        <Grid x:Name="AppTitleBar" Height="38" Padding="12,0,140,0">
+            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <Image Source="ms-appx:///Assets/ZadurLogo.png" Width="18" Height="18" />
+                <TextBlock
+                    x:Name="TitleBarText"
+                    Text="Zadur"
+                    FontSize="12.5"
+                    FontWeight="SemiBold"
+                    VerticalAlignment="Center" />
+                <Border
+                    x:Name="TitleExperimentBadge"
+                    Visibility="Collapsed"
+                    Padding="7,1"
+                    CornerRadius="4"
+                    Background="#267C3AED"
+                    VerticalAlignment="Center">
+                    <TextBlock
+                        x:Name="TitleExperimentText"
+                        FontSize="11"
+                        FontWeight="SemiBold"
+                        Foreground="{StaticResource ZadurExperimentBrush}" />
+                </Border>
+            </StackPanel>
+        </Grid>
+
+        <!-- Native Windows MenuBar -->
+        <MenuBar x:Name="MainMenuBar" Grid.Row="1">
+            <MenuBarItem Title="Datei">
+                <MenuFlyoutItem Text="Neues Buch …" Click="OnNewBook">
+                    <MenuFlyoutItem.KeyboardAccelerators>
+                        <KeyboardAccelerator Modifiers="Control" Key="N" />
+                    </MenuFlyoutItem.KeyboardAccelerators>
+                </MenuFlyoutItem>
+                <MenuFlyoutItem Text="Buch öffnen …" Click="OnOpenBook">
+                    <MenuFlyoutItem.KeyboardAccelerators>
+                        <KeyboardAccelerator Modifiers="Control" Key="O" />
+                    </MenuFlyoutItem.KeyboardAccelerators>
+                </MenuFlyoutItem>
+                <MenuFlyoutItem Text="Ordner importieren …" Click="OnImportFolder" />
+                <MenuFlyoutItem Text="Vom Server holen …" Click="OnCloneBook" />
+                <MenuFlyoutItem Text="Backup wiederherstellen …" Click="OnRestoreBackup" />
+                <MenuFlyoutSeparator />
+                <MenuFlyoutItem x:Name="MenuSaveVersion" Text="Version sichern" IsEnabled="False" Click="OnSaveVersion">
+                    <MenuFlyoutItem.KeyboardAccelerators>
+                        <KeyboardAccelerator Modifiers="Control" Key="S" />
+                    </MenuFlyoutItem.KeyboardAccelerators>
+                </MenuFlyoutItem>
+                <MenuFlyoutItem x:Name="MenuSaveAs" Text="Kopie sichern unter …" IsEnabled="False" Click="OnSaveAs" />
+                <MenuFlyoutItem x:Name="MenuExport" Text="Exportieren …" IsEnabled="False" Click="OnExport">
+                    <MenuFlyoutItem.KeyboardAccelerators>
+                        <KeyboardAccelerator Modifiers="Control" Key="E" />
+                    </MenuFlyoutItem.KeyboardAccelerators>
+                </MenuFlyoutItem>
+                <MenuFlyoutItem x:Name="MenuOpenExplorer" Text="Buch-Ordner im Explorer öffnen" IsEnabled="False" Click="OnOpenInExplorer" />
+                <MenuFlyoutItem x:Name="MenuCloseBook" Text="Buch schließen" IsEnabled="False" Click="OnCloseBook" />
+                <MenuFlyoutSeparator />
+                <MenuFlyoutItem x:Name="MenuSettings" Text="Einstellungen …" Click="OnOpenSettings" />
+                <MenuFlyoutItem Text="Beenden" Click="OnExit">
+                    <MenuFlyoutItem.KeyboardAccelerators>
+                        <KeyboardAccelerator Modifiers="Menu" Key="F4" />
+                    </MenuFlyoutItem.KeyboardAccelerators>
+                </MenuFlyoutItem>
+            </MenuBarItem>
+
+            <MenuBarItem Title="Bearbeiten">
+                <MenuFlyoutItem x:Name="MenuFind" Text="Suchen …" IsEnabled="False" Click="OnFind">
+                    <MenuFlyoutItem.KeyboardAccelerators>
+                        <KeyboardAccelerator Modifiers="Control" Key="F" />
+                    </MenuFlyoutItem.KeyboardAccelerators>
+                </MenuFlyoutItem>
+                <MenuFlyoutItem x:Name="MenuReplace" Text="Suchen und ersetzen …" IsEnabled="False" Click="OnReplace">
+                    <MenuFlyoutItem.KeyboardAccelerators>
+                        <KeyboardAccelerator Modifiers="Control" Key="H" />
+                    </MenuFlyoutItem.KeyboardAccelerators>
+                </MenuFlyoutItem>
+                <MenuFlyoutItem x:Name="MenuFindNext" Text="Weitersuchen" IsEnabled="False" Click="OnFindNext">
+                    <MenuFlyoutItem.KeyboardAccelerators>
+                        <KeyboardAccelerator Key="F3" />
+                    </MenuFlyoutItem.KeyboardAccelerators>
+                </MenuFlyoutItem>
+                <MenuFlyoutItem x:Name="MenuFindPrev" Text="Rückwärts suchen" IsEnabled="False" Click="OnFindPrev">
+                    <MenuFlyoutItem.KeyboardAccelerators>
+                        <KeyboardAccelerator Modifiers="Shift" Key="F3" />
+                    </MenuFlyoutItem.KeyboardAccelerators>
+                </MenuFlyoutItem>
+                <MenuFlyoutSeparator />
+                <MenuFlyoutItem x:Name="MenuSpelling" Text="Rechtschreibung im ganzen Buch prüfen …" IsEnabled="False" Click="OnOpenSpelling">
+                    <MenuFlyoutItem.KeyboardAccelerators>
+                        <KeyboardAccelerator Modifiers="Control,Shift" Key="R" />
+                    </MenuFlyoutItem.KeyboardAccelerators>
+                </MenuFlyoutItem>
+                <MenuFlyoutItem x:Name="MenuAlignQuotes" Text="Anführungszeichen im Buch angleichen …" IsEnabled="False" Click="OnAlignQuotes" />
+            </MenuBarItem>
+
+            <MenuBarItem Title="Format">
+                <MenuFlyoutItem x:Name="MenuItalic" Text="Kursiv" IsEnabled="False" Click="OnFormat" Tag="italic">
+                    <MenuFlyoutItem.KeyboardAccelerators>
+                        <KeyboardAccelerator Modifiers="Control" Key="I" />
+                    </MenuFlyoutItem.KeyboardAccelerators>
+                </MenuFlyoutItem>
+                <MenuFlyoutItem x:Name="MenuBold" Text="Fett" IsEnabled="False" Click="OnFormat" Tag="bold">
+                    <MenuFlyoutItem.KeyboardAccelerators>
+                        <KeyboardAccelerator Modifiers="Control" Key="B" />
+                    </MenuFlyoutItem.KeyboardAccelerators>
+                </MenuFlyoutItem>
+                <MenuFlyoutItem x:Name="MenuQuote" Text="Zitat" IsEnabled="False" Click="OnFormat" Tag="quote">
+                    <MenuFlyoutItem.KeyboardAccelerators>
+                        <KeyboardAccelerator Modifiers="Control,Shift" Key="Q" />
+                    </MenuFlyoutItem.KeyboardAccelerators>
+                </MenuFlyoutItem>
+                <MenuFlyoutSeparator />
+                <MenuFlyoutItem x:Name="MenuComment" Text="Kommentar einfügen" IsEnabled="False" Click="OnFormat" Tag="comment">
+                    <MenuFlyoutItem.KeyboardAccelerators>
+                        <KeyboardAccelerator Modifiers="Control,Menu" Key="M" />
+                    </MenuFlyoutItem.KeyboardAccelerators>
+                </MenuFlyoutItem>
+                <MenuFlyoutItem x:Name="MenuTodo" Text="TODO einfügen" IsEnabled="False" Click="OnFormat" Tag="todo">
+                    <MenuFlyoutItem.KeyboardAccelerators>
+                        <KeyboardAccelerator Modifiers="Control,Menu" Key="T" />
+                    </MenuFlyoutItem.KeyboardAccelerators>
+                </MenuFlyoutItem>
+            </MenuBarItem>
+
+            <MenuBarItem Title="Buch">
+                <MenuFlyoutItem x:Name="MenuWiki" Text="Wiki" IsEnabled="False" Click="OnOpenWiki">
+                    <MenuFlyoutItem.KeyboardAccelerators>
+                        <KeyboardAccelerator Modifiers="Control,Menu" Key="W" />
+                    </MenuFlyoutItem.KeyboardAccelerators>
+                </MenuFlyoutItem>
+                <MenuFlyoutItem x:Name="MenuTimeline" Text="Zeitleiste" IsEnabled="False" Click="OnOpenTimeline">
+                    <MenuFlyoutItem.KeyboardAccelerators>
+                        <KeyboardAccelerator Modifiers="Control,Menu" Key="L" />
+                    </MenuFlyoutItem.KeyboardAccelerators>
+                </MenuFlyoutItem>
+                <MenuFlyoutItem x:Name="MenuStats" Text="Schreibstatistik" IsEnabled="False" Click="OnOpenStats">
+                    <MenuFlyoutItem.KeyboardAccelerators>
+                        <KeyboardAccelerator Modifiers="Control,Menu" Key="S" />
+                    </MenuFlyoutItem.KeyboardAccelerators>
+                </MenuFlyoutItem>
+                <MenuFlyoutSeparator />
+                <MenuFlyoutItem x:Name="MenuFeedback" Text="Feedback erfassen …" IsEnabled="False" Click="OnNewFeedback" />
+                <MenuFlyoutItem x:Name="MenuWordFeedback" Text="Word-Kommentare (.docx) importieren …" IsEnabled="False" Click="OnImportWord" />
+                <MenuFlyoutSeparator />
+                <MenuFlyoutItem x:Name="MenuBackups" Text="Backups verwalten …" IsEnabled="False" Click="OnOpenBackups" />
+                <MenuFlyoutItem x:Name="MenuServer" Text="Server-Abgleich …" IsEnabled="False" Click="OnOpenServer" />
+                <MenuFlyoutItem x:Name="MenuProof" Text="Urheber-Nachweis exportieren …" IsEnabled="False" Click="OnExportProof" />
+            </MenuBarItem>
+
+            <MenuBarItem Title="Fassung">
+                <MenuFlyoutItem x:Name="MenuHistoryGraph" Text="Grafischer Verlauf" IsEnabled="False" Click="OnOpenHistoryGraph">
+                    <MenuFlyoutItem.KeyboardAccelerators>
+                        <KeyboardAccelerator Modifiers="Control,Menu" Key="Y" />
+                    </MenuFlyoutItem.KeyboardAccelerators>
+                </MenuFlyoutItem>
+                <MenuFlyoutSeparator />
+                <MenuFlyoutItem x:Name="MenuStartExperiment" Text="Neues Experiment starten …" IsEnabled="False" Click="OnStartExperiment">
+                    <MenuFlyoutItem.KeyboardAccelerators>
+                        <KeyboardAccelerator Modifiers="Control,Shift" Key="E" />
+                    </MenuFlyoutItem.KeyboardAccelerators>
+                </MenuFlyoutItem>
+                <MenuFlyoutItem x:Name="MenuSetMilestone" Text="Meilenstein setzen …" IsEnabled="False" Click="OnSetMilestone">
+                    <MenuFlyoutItem.KeyboardAccelerators>
+                        <KeyboardAccelerator Modifiers="Control,Shift" Key="M" />
+                    </MenuFlyoutItem.KeyboardAccelerators>
+                </MenuFlyoutItem>
+                <MenuFlyoutSeparator />
+                <MenuFlyoutItem x:Name="MenuSyncNow" Text="Jetzt mit Server abgleichen" IsEnabled="False" Click="OnSyncNow" />
+            </MenuBarItem>
+
+            <MenuBarItem Title="Ansicht">
+                <MenuFlyoutItem x:Name="MenuToggleNav" Text="Navigator ein-/ausblenden" IsEnabled="False" Click="OnToggleNavigator" />
+                <MenuFlyoutItem x:Name="MenuToggleInspector" Text="Inspektor ein-/ausblenden" IsEnabled="False" Click="OnToggleInspector" />
+                <MenuFlyoutItem x:Name="MenuToggleComments" Text="Kommentare ein-/ausblenden" IsEnabled="False" Click="OnToggleComments">
+                    <MenuFlyoutItem.KeyboardAccelerators>
+                        <KeyboardAccelerator Modifiers="Control,Shift" Key="K" />
+                    </MenuFlyoutItem.KeyboardAccelerators>
+                </MenuFlyoutItem>
+                <MenuFlyoutItem x:Name="MenuFocusMode" Text="Fokusmodus" IsEnabled="False" Click="OnToggleFocus">
+                    <MenuFlyoutItem.KeyboardAccelerators>
+                        <KeyboardAccelerator Modifiers="Control,Shift" Key="F" />
+                    </MenuFlyoutItem.KeyboardAccelerators>
+                </MenuFlyoutItem>
+            </MenuBarItem>
+
+            <MenuBarItem Title="Hilfe">
+                <MenuFlyoutItem Text="Zadur-Hilfe" Click="OnOpenHelp">
+                    <MenuFlyoutItem.KeyboardAccelerators>
+                        <KeyboardAccelerator Key="F1" />
+                    </MenuFlyoutItem.KeyboardAccelerators>
+                </MenuFlyoutItem>
+                <MenuFlyoutItem Text="Kurze Einführung" Click="OnOpenTour" />
+                <MenuFlyoutItem Text="Beispielbuch ansehen" Click="OnSampleBook" />
+                <MenuFlyoutSeparator />
+                <MenuFlyoutItem Text="Problembericht erstellen …" Click="OnProblemReport" />
+                <MenuFlyoutItem Text="Über Zadur" Click="OnAbout" />
+            </MenuBarItem>
+        </MenuBar>
+
+        <!-- Content host (Welcome bookshelf OR BookWorkspace) -->
+        <Grid Grid.Row="2">
+            <views:WelcomeView x:Name="Welcome" />
+            <views:BookWorkspaceView x:Name="Workspace" Visibility="Collapsed" />
+
+            <!-- Busy overlay -->
+            <Grid
+                x:Name="BusyOverlay"
+                Visibility="Collapsed"
+                Background="#66000000">
+                <Border
+                    Padding="24,18"
+                    CornerRadius="10"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                    BorderThickness="1">
+                    <StackPanel Orientation="Horizontal" Spacing="14" VerticalAlignment="Center">
+                        <ProgressRing IsActive="True" Width="24" Height="24" />
+                        <TextBlock x:Name="BusyText" FontSize="14" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Grid>
+    </Grid>
+</Window>

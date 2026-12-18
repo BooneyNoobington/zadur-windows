@@ -1,0 +1,85 @@
+<UserControl
+    x:Class="Zadur.App.Views.FindBarControl"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Border
+        Padding="12,8"
+        Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+        BorderThickness="0,0,0,1">
+        <StackPanel Spacing="6">
+            <Grid ColumnSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" MaxWidth="320" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <TextBox
+                    x:Name="FindBox"
+                    PlaceholderText="Im ganzen Buch suchen …"
+                    TextChanged="OnFindTextChanged"
+                    KeyDown="OnFindKeyDown" />
+
+                <TextBlock
+                    x:Name="MatchCountText"
+                    Grid.Column="1"
+                    VerticalAlignment="Center"
+                    FontSize="12"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    MinWidth="110" />
+
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4">
+                    <Button ToolTipService.ToolTip="Vorherige Fundstelle (Umschalt+F3)" Click="OnPrevClick">
+                        <FontIcon Glyph="&#xE70E;" FontSize="12" />
+                    </Button>
+                    <Button ToolTipService.ToolTip="Nächste Fundstelle (F3)" Click="OnNextClick">
+                        <FontIcon Glyph="&#xE70D;" FontSize="12" />
+                    </Button>
+                </StackPanel>
+
+                <ToggleButton
+                    x:Name="ReplaceToggle"
+                    Grid.Column="3"
+                    Content="Ersetzen"
+                    Click="OnReplaceToggleClick" />
+
+                <Button
+                    Grid.Column="5"
+                    ToolTipService.ToolTip="Suchen schließen (Esc)"
+                    Click="OnCloseClick">
+                    <FontIcon Glyph="&#xE711;" FontSize="12" />
+                </Button>
+            </Grid>
+
+            <Grid x:Name="ReplaceRow" Visibility="Collapsed" ColumnSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" MaxWidth="320" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <TextBox
+                    x:Name="ReplaceBox"
+                    PlaceholderText="Ersetzen durch …"
+                    KeyDown="OnReplaceKeyDown" />
+
+                <Button
+                    x:Name="ReplaceOneBtn"
+                    Grid.Column="1"
+                    Content="Ersetzen"
+                    Click="OnReplaceOneClick" />
+
+                <Button
+                    x:Name="ReplaceAllBtn"
+                    Grid.Column="2"
+                    Content="Alle im Buch ersetzen"
+                    Click="OnReplaceAllClick" />
+            </Grid>
+        </StackPanel>
+    </Border>
+</UserControl>
